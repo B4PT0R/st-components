@@ -17,7 +17,7 @@ from copy import deepcopy
 
 from . import _session as ss
 from .errors import SharedStateError, StcTypeError
-from .models import ElementFiber, Fiber, Fibers, SharedStates, State
+from .models import ElementFiber, Fibers, SharedStates, State
 
 try:
     from streamlit.runtime.scriptrunner import get_script_run_ctx

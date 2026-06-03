@@ -14,6 +14,7 @@ Typical usage::
     app(MyRootComponent(key="root")).render()
 """
 import inspect
+from functools import partial
 from pathlib import Path
 
 import toml
@@ -26,7 +27,6 @@ from .errors import AppError, RouterError, StcTypeError
 from .provider import ContextProvider
 from .context import set_context
 from .models import AppConfig, Config, Props, Theme, ThemeSection
-from .page import Page
 from .router import Router
 from .store import (
     begin_render_cycle,
@@ -623,12 +623,13 @@ class App(Component):
             def build_router_page_tree():
                 return router._render_component_body(lambda: chrome_inst)
 
+        def wrap_page_body(current, wrapper):
+            return wrapper._render_component_body(current)
+
         def body():
             current = build_router_page_tree
             for wrapper in reversed(wrappers or []):
-                current = (
-                    lambda current=current, wrapper=wrapper: wrapper._render_component_body(current)
-                )
+                current = partial(wrap_page_body, current, wrapper)
             return render(current())
 
         return self._render_with_cycle(body)

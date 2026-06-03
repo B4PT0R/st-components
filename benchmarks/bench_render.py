@@ -136,7 +136,7 @@ def bench_context_provider():
 
 def bench_element_text_input():
     """Single text_input element with callback."""
-    _mock_st.text_input.side_effect = lambda *a, **kw: kw.get("value", "")
+    _mock_st.text_input.side_effect = lambda *_, **kw: kw.get("value", "")
 
     class Form(Component):
         def on_change(self, value):

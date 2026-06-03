@@ -618,7 +618,7 @@ class TestComponentDefinitionErrors:
     def test_component_decorator_too_many_params(self):
         with pytest.raises(ComponentDefinitionError, match="positional parameter"):
             @component
-            def TwoArgs(a, b):
+            def TwoArgs(_a, _b):
                 pass
 
     def test_component_decorator_kwargs_only(self):
@@ -636,7 +636,7 @@ class TestComponentDefinitionErrors:
     def test_component_decorator_error_includes_param_count(self):
         with pytest.raises(ComponentDefinitionError, match="2"):
             @component
-            def TwoArgs(a, b):
+            def TwoArgs(_a, _b):
                 pass
 
 

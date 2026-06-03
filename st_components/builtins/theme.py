@@ -1,6 +1,5 @@
 from pathlib import Path
 
-import streamlit as st
 from modict import modict
 
 from ..core import Component, Props, Ref, State, Theme, get_app
@@ -162,7 +161,7 @@ class ThemeEditor(Component):
     def _mode(self):
         return getattr(get_app(), "color_mode", "light") or "light"
 
-    def _load_editor(self, theme, css_text=""):
+    def _load_editor(self, theme):
         """Load editor state from a Theme — used at init, reset, and mode switch."""
         self.state.editor = _read_values(theme, self._mode())
 

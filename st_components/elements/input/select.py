@@ -1,4 +1,6 @@
-from typing import Any, Callable, Iterable, Literal, Sequence
+from typing import Any, Callable, Sequence
+
+from modict import MISSING
 
 from ...core import Element, Ref
 from ...core.access import widget_key
@@ -39,7 +41,7 @@ class radio(Element):
         Element.__init__(self, key=key, label=label, options=options, ref=ref, index=index, format_func=format_func, help=help, on_change=on_change, disabled=disabled, horizontal=horizontal, captions=captions, label_visibility=label_visibility, width=width, bind=bind)
 
     def get_output(self, raw):
-        return raw if raw is not None else _indexed_default(self.props)
+        return raw if raw is not MISSING else _indexed_default(self.props)
 
     def render(self):
         st.radio(widget_child("label", ""), key=widget_key(), on_change=widget_callback(), **widget_props("label", "on_change"))
@@ -71,7 +73,7 @@ class selectbox(Element):
         Element.__init__(self, key=key, label=label, options=options, ref=ref, index=index, format_func=format_func, help=help, on_change=on_change, placeholder=placeholder, disabled=disabled, label_visibility=label_visibility, accept_new_options=accept_new_options, filter_mode=filter_mode, width=width, bind=bind)
 
     def get_output(self, raw):
-        return raw if raw is not None else _indexed_default(self.props)
+        return raw if raw is not MISSING else _indexed_default(self.props)
 
     def render(self):
         st.selectbox(widget_child("label", ""), key=widget_key(), on_change=widget_callback(), **widget_props("label", "on_change"))

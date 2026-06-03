@@ -224,7 +224,7 @@ class TestErrorBoundaryScale:
         """One broken child among 20 doesn't prevent the boundary from working."""
         _mock_st.error.side_effect = lambda msg, **kw: None
         _mock_st.expander.return_value.__enter__ = lambda s: s
-        _mock_st.expander.return_value.__exit__ = lambda s, *a: None
+        _mock_st.expander.return_value.__exit__ = lambda s, *_: None
 
         writes = []
         _mock_st.write.side_effect = lambda v: writes.append(v)

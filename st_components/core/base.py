@@ -13,6 +13,8 @@ Internal:
 """
 import itertools
 
+from modict import MISSING
+
 from . import _bridge
 from .errors import (
     AlreadyMountedError,
@@ -24,13 +26,12 @@ from .errors import (
     RenderError,
     StcTypeError,
 )
-
-_component_counter = itertools.count()
-
 from .context import KEY, set_context
 from .models import ElementFiber, ElementState, Fiber, HookSlot, Props, State
 from .refs import bind_ref
 from .store import _cleanup_effect_slots, fibers, register_component, track_rendered_fiber, unregister_component
+
+_component_counter = itertools.count()
 
 
 def _as_tuple(value):
@@ -534,12 +535,14 @@ class Element(Component):
     def get_output(self, raw):
         """Transform the raw session_state value before exposing it as state.output.
 
-        *raw* is ``None`` when the widget has not yet been registered in session_state.
+        *raw* is ``MISSING`` when the widget has not yet been registered in
+        session_state. ``None`` is preserved as a real widget value.
 
         Subclasses can set ``_default_output_prop`` to a prop name (e.g. ``"value"``)
-        instead of overriding this method: the prop value is returned when *raw* is None.
+        instead of overriding this method: the prop value is returned when *raw*
+        is ``MISSING``.
         """
-        if raw is not None:
+        if raw is not MISSING:
             return raw
         if self._default_output_prop is not None:
             return self.props.get(self._default_output_prop)

@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project uses SemVer.
 
+## [0.5.1] - 2026-06-03
+
+### Fixed
+
+- **Widget outputs now preserve `None` as a real value**. Elements only fall back to their default output prop when the widget value is missing, preventing `None` selections/inputs from being replaced by constructor defaults.
+- **Routed wrapper rendering avoids late-bound closure pitfalls** by using an explicit partial wrapper for page body composition.
+
+### Changed
+
+- Added Ruff configuration for the package and cleaned up lint issues, including unused imports and small test helper signatures.
+
 ## [0.5.0] - 2026-04-28
 
 ### Added

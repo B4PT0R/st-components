@@ -21,8 +21,6 @@ back through modict on read.
 The bridge component is invisible (zero-height HTML) and communicates
 bidirectionally via ``setStateValue`` / ``setTriggerValue``.
 """
-import json
-
 import streamlit as st
 from modict import modict
 

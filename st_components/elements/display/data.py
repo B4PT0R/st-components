@@ -4,7 +4,7 @@ import streamlit as st
 
 from ...core import Element, Ref
 from ...core.access import callback, widget_key
-from ..prop_types import DataSelectionMode, DeltaArrow, Height, LabelVisibility, Width, WidthWithoutContent
+from ..prop_types import DataSelectionMode, DeltaArrow, Height, LabelVisibility, Width
 from ..factory import widget_child
 
 

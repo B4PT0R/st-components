@@ -6,7 +6,6 @@ import pytest
 from st_components.core import Component, ctx, Element, render
 from st_components.core.access import widget_key
 from st_components.elements.factory import (
-    Element as FactoryElement,
     element_factory,
     widget_callback,
     widget_child,

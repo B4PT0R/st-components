@@ -23,7 +23,6 @@ CURRENT_APP = "_stc.app.instance"
 
 # Transient (reset each render cycle):
 RUNTIME = "_stc.runtime"
-PAGE = "_stc.page"
 CYCLE_FIBERS = "_stc.cycle.fibers"
 
 
