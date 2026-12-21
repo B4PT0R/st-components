@@ -234,7 +234,7 @@ class form(Element):
     def render(self):
         handle = st.form(KEY("raw"), **self._st_props())
         self.state.handle = handle
-        with render_handle(handle, self._fiber_key):
+        with set_context(form_fields=[]), render_handle(handle, self._fiber_key):
             for child in self.children:
                 render(child)
 

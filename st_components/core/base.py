@@ -17,7 +17,7 @@ from copy import deepcopy
 
 from modict import MISSING
 
-from . import _bridge
+from . import _bridge, _session as ss
 from .errors import (
     AlreadyMountedError,
     ComponentDefinitionError,
@@ -28,7 +28,7 @@ from .errors import (
     RenderError,
     StcTypeError,
 )
-from .context import KEY, set_context
+from .context import KEY, ctx, set_context
 from .models import ElementFiber, ElementState, Fiber, HookSlot, Props, State
 from .refs import bind_ref
 from .store import (
@@ -658,6 +658,9 @@ class Element(Component):
                 # case the new instance is freshly frozen.
                 with self.state._writable():
                     self.state.output = self._output_after_render()
+                fields = ctx.current("form_fields")
+                if fields is not None and ss.has(self.fiber.widget_key):
+                    fields.append(self)
 
             with set_context(key=self.key, component=self):
                 with self.state._writable():

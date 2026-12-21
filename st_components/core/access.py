@@ -185,6 +185,9 @@ def callback(fn):
     element_path = element._fiber_key
     wk = element.fiber.widget_key if element.fiber else None
     wants_value = _accepts_value(fn)
+    # Streamlit batches all form edits before invoking the submit button.
+    # Capture the list itself: fields may render after the button.
+    fields = ctx.current("form_fields", ())
     rerun_scope = ctx.current("rerun_scope", "app")
 
     def wrapped():
@@ -192,6 +195,10 @@ def callback(fn):
             callback={"element_path": element_path, "widget_key": wk},
             rerun_scope=rerun_scope,
         ):
+            for field in fields:
+                if field is not element:
+                    with field.state._writable():
+                        field.state.output = field._current_output()
             value = element._current_output()
             with element.state._writable():
                 element.state.output = value
