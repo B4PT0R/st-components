@@ -11,7 +11,7 @@ from st_components.elements import (
     text_area, text_input, toggle,
 )
 
-from examples._source import source_view
+from examples._source import excerpt, source_view
 
 
 class ProfileForm(stc.Component):
@@ -101,6 +101,20 @@ class CallbacksDemo(stc.Component):
             columns(key="forms")(
                 ProfileForm(key="profile"),
                 SyncForm(key="sync"),
+            ),
+            excerpt(
+                "explicit_code",
+                "**ProfileForm** uses the new name twice, to update the field and record the event.",
+                ProfileForm.on_name,
+                """
+                # In render()
+                text_input(key="name", value=self.state.name, on_change=self.on_name)("Name")
+                """,
+            ),
+            excerpt(
+                "sync_code",
+                "**SyncForm** only needs to store the new city. `sync_state` builds that callback.",
+                'text_input(key="city", value=self.state.city, on_change=self.sync_state("city"))("City")',
             ),
             source_view(__file__),
         )

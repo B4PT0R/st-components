@@ -11,11 +11,11 @@ import datetime
 
 import st_components as stc
 from st_components.elements import (
-    badge, button, caption, code, column, columns, container, divider,
+    button, caption, code, column, columns, container, divider,
     fragment, markdown, metric,
 )
 
-from examples._source import source_view
+from examples._source import excerpt, source_view
 
 
 # ── 1. Override children ─────────────────────────────────────────────────────
@@ -223,6 +223,21 @@ class DynamicRenderingDemo(stc.Component):
             ChainDemo(key="chain"),
             divider(key="d4"),
             ColumnDemo(key="columns"),
+            excerpt(
+                "paths",
+                "Both placeholders use `data`. The column key in each callback determines which one "
+                "gets replaced.",
+                """
+                container(key="panel")(
+                    columns(key="grid")(
+                        column(key="left")(fragment(key="data")),
+                        column(key="right")(fragment(key="data")),
+                    ),
+                )
+                """,
+                ColumnDemo.fill_left,
+                ColumnDemo.fill_right,
+            ),
             divider(key="d5"),
             NavigationDemo(key="nav"),
             source_view(__file__),

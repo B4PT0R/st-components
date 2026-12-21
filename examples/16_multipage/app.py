@@ -1,8 +1,9 @@
+from pathlib import Path
+
 from st_components import App, Component, get_shared_state, use_context
 from st_components.builtins import Page, Router
 from st_components.elements import (
     caption,
-    code,
     columns,
     container,
     info,
@@ -14,7 +15,7 @@ from st_components.elements import (
     title,
 )
 
-from examples._source import source_view
+from examples._source import excerpt, project_source
 from shared import AppChrome, AppModeContext, AppModeData, WorkspaceState
 
 
@@ -57,48 +58,53 @@ class OverviewPage(Component):
                 on_change=self.sync_state("note"),
             )("Inline page note"),
             markdown(key="body")(
-                "The sidebar lives in `AppChrome`, the Router's chrome wrapper. "
-                "Chrome's `render()` places the active page via `*self.children` — so each page "
-                "is rendered inside the chrome's layout (path: `app.router.chrome.<page>.<source>`).\n\n"
-                "Chrome's own fiber lives at `app.router.chrome` — page-independent — so chrome "
-                "state would survive navigation naturally. The sidebar still uses "
-                "`get_shared_state(\"workspace\")` here because the values are also consumed by "
-                "page bodies (cross-cutting state), but a sidebar-only widget could use plain "
-                "`self.state` and persist across pages without `shared_state`."
+                "Change the team in the sidebar, then open Report. Both pages read the same "
+                "workspace, while each keeps its own note in `self.state`."
             ),
             page_link(
                 key="report_link",
-                page="pages/report_page.py",
+                page="views/report_page.py",
                 label="Open the file-backed report page",
                 icon=":material/open_in_new:",
             ),
-            json(key="snapshot")(snapshot),
-            code(key="code", language="python")(
-                "class AppChrome(Component):\n"
-                "    def render(self):\n"
-                "        return container(key=\"layout\")(\n"
-                "            WorkspaceSidebar(key=\"workspace_sidebar\"),\n"
-                "            container(key=\"main\")(*self.children),  # ← active page renders here\n"
-                "        )\n\n"
-                "app = App(\n"
-                "    page_title=\"st-components multipage example\",\n"
-                "    layout=\"wide\",\n"
-                ")(\n"
-                "    AppModeContext.Provider(key=\"app_mode_scope\", data=AppModeData(mode=\"multipage-demo\"))(\n"
-                "        Router(position=\"top\", chrome=AppChrome)(\n"
-                "            Page(key=\"overview\", nav_title=\"Overview\", default=True)(\n"
-                "                OverviewPage(key=\"root\")\n"
-                "            ),\n"
-                "            Page(key=\"report\", nav_title=\"Report\")(\n"
-                "                \"pages/report_page.py\"\n"
-                "            ),\n"
-                "        )\n"
-                "    )\n"
-                ")\n"
-                "app.create_shared_state(\"workspace\", WorkspaceState())\n"
-                "app.render()"
+            excerpt(
+                "state_code",
+                "Overview reads the team from shared state and the app mode from context.",
+                """
+                workspace = get_shared_state("workspace")
+                app_mode = use_context(AppModeContext)
+                columns(key="metrics")(
+                    metric(key="team", label="Shared team", value=workspace.team),
+                    metric(key="app_mode", label="Context mode", value=app_mode.mode),
+                )
+                """,
             ),
-            source_view(__file__),
+            json(key="snapshot")(snapshot),
+            excerpt(
+                "chrome_code",
+                "`AppChrome` puts the active page between the sidebar and the footer.",
+                AppChrome.render,
+            ),
+            excerpt(
+                "router_code",
+                "The router accepts a component for Overview and a file path for Report. "
+                "Register the shared workspace before rendering either page.",
+                """
+                app = App(
+                    AppModeContext.Provider(key="app_mode_scope", data=AppModeData(mode="multipage-demo"))(
+                        Router(position="top", chrome=AppChrome)(
+                            Page(key="overview", nav_title="Overview", default=True)(
+                                OverviewPage(key="root")
+                            ),
+                            Page(key="report", nav_title="Report")("views/report_page.py"),
+                        )
+                    ),
+                )
+                app.create_shared_state("workspace", WorkspaceState())
+                app.render()
+                """,
+            ),
+            project_source(Path(__file__).parent, "app.py", "shared.py", "views/report_page.py"),
         )
 
 app = App(
@@ -108,7 +114,7 @@ app = App(
                 OverviewPage(key="root")
             ),
             Page(key="report", nav_title="Report", nav_icon=":material/description:")(
-                "pages/report_page.py"
+                "views/report_page.py"
             ),
         )
     ),

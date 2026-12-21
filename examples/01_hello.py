@@ -7,7 +7,7 @@ Introduces: Component, State, render, App.
 import st_components as stc
 from st_components.elements import button, container, markdown, metric
 
-from examples._source import source_view
+from examples._source import excerpt, source_view
 
 
 class Counter(stc.Component):
@@ -21,7 +21,7 @@ class Counter(stc.Component):
 
     def render(self):
         return button(key="btn", on_click=self.increment, type="primary")(
-            f"Clicked {self.state.count} times"
+            f"Clicks: {self.state.count}"
         )
 
 
@@ -40,9 +40,20 @@ class HelloDemo(stc.Component):
             Counter(key="counter_1"),
             metric(key="label_2", label="Counter B"),
             Counter(key="counter_2"),
-            markdown(key="note")(
-                "> The two counters are independent instances of the same class. "
-                "Each owns its own state through the fiber system."
+            excerpt(
+                "counter_code",
+                "**Inside `Counter`** the click handler updates the count that `render` reads.",
+                Counter,
+            ),
+            excerpt(
+                "instances",
+                "**In the parent** each key gives the same component its own count.",
+                """
+                container(key="page")(
+                    Counter(key="counter_1"),
+                    Counter(key="counter_2"),
+                )
+                """,
             ),
             source_view(__file__),
         )

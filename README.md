@@ -1,75 +1,36 @@
 # st-components
 
-`st-components` is a React-inspired component-based framework using [Streamlit](https://streamlit.io) as its render engine. 
+Build reusable, stateful components in Python with [Streamlit](https://streamlit.io). Each component describes its UI in `render()` and handles interactions through callbacks. Streamlit still runs the script and draws the widgets.
 
-Simply put, `st-components` adds a higher level component API on top of Streamlit.
-
-It's still 100% Streamlit, same widgets, same runtime, same script-rerun pattern, but it changes the way you **think** about Streamlit components and **how** you will combine them to build an app.
-
-Instead of thinking your components as **functions**,  rendering immediately when called, returning their last known value from the UI, and combined in imperative fashion to achieve a more complex app logic (which is the standard Streamlit mental model):
+A component can appear twice on the same page. Give each instance a key and it gets its own state, even when both instances use the same widget keys internally.
 
 ```python
-import streamlit as st
+from st_components import App, Component, State
+from st_components.elements import button, columns
 
-if "count" not in st.session_state:
-    st.session_state.count=0
 
-def increment():
-    st.session_state.count+=1
-
-st.header("Demo App")
-with st.container(key="pannel", border=True):
-    st.button(f"Clicked {st.session_state.count} times", key="button", on_click=increment)
-    if st.session_state.count == 10:
-        st.markdown("Congratulations! You clicked 10 times. Reinitializing the counter.")
-        st.session_state.count=0
-```
-
-In `st-components`, you think of components as nested **objects**, each with a **render** method returning the widgets it should show on screen, and who manage their **state** and logic internally via **events callbacks**. For those who already know React, it should sound quite familiar:
-
-```python
-from st_components import App, Component
-from st_components.elements import header, container, text_input, button, markdown
-
-class Demo(Component):
-
-    def __init__(self, **props):
-        super().__init__(**props)
-        self.state = dict(count=0)
+class Counter(Component):
+    class CounterState(State):
+        count: int = 0
 
     def increment(self):
-        self.state.count+=1
-        if self.state.count==10:
-            self.pannel.placeholder(
-                markdown(key="m", body="Congratulations! You clicked 10 times. Reinitializing the counter.")
-            )
-            self.state.count=0
-        else:
-            self.pannel.placeholder.reset()
-
+        self.state.count += 1
 
     def render(self):
-        return (
-            header(key="h")("Demo App"),
-            container(key="pannel", border=True)(
-                button(key="button", label=f"Clicked {self.state.count} times", on_click=self.increment),
-                fragment(key="placeholder")
-            )
+        return button(key="add", on_click=self.increment)(
+            f"{self.props.label} ({self.state.count})"
         )
 
-App(Demo(key="demo")).render()
+
+App(
+    columns(key="votes")(
+        Counter(key="tea", label="Tea"),
+        Counter(key="coffee", label="Coffee"),
+    )
+).render()
 ```
 
-Admittedly, the second is a bit more frontend in spirit, and probably not that suitable for Streamlit beginners. But it's much more powerful when it comes to turn components into stateful, reusable and composable building blocks, handling their own state and logic internally.
-
-Notice the contrast: the vanilla version requires global `st.session_state` init guards, string-based key references (`st.session_state.name_input`), and a standalone callback. The component version keeps state local, callbacks are methods, and everything is encapsulated.
-
-This short demo already shows the basic idea:
-- The base `Component` class lets you declare custom reusable, stateful and reactive UI units by subclassing it.
-- `Elements` like `header`, `container`, `text_input` etc. are ready-made thin wrappers around Streamlit primitives.
-- `App` serves as the root entry point to render your components. It manages app-level states, render cycles, global config, theming, etc.  
-
-
+Save this as `app.py` and run `streamlit run app.py`. Click **Tea** twice. Only its count changes. The [examples](#examples) walk through the same pattern with forms, charts and multipage apps.
 
 ## Table of Contents
 
@@ -103,13 +64,13 @@ This short demo already shows the basic idea:
 
 ## Installation
 
+Requires Python 3.11+ and Streamlit 1.68 or later in the 1.x series.
+
 ```bash
 pip install st-components
 ```
 
-`st-components` builds on :
-- [Streamlit](https://streamlit.io) as its core runtime and UI engine.
-- [modict](https://github.com/B4PT0R/modict) for its data models (`State`, `Props`, `Fiber`, `Theme`, `Config`, ...). All are still dicts, but they natively support attribute access, typed fields with defaults, runtime type checking/coercion, traversal utilities, etc.
+Streamlit runs the app. [modict](https://github.com/B4PT0R/modict) 0.5.x provides typed fields, defaults and attribute access for models such as `State` and `Props`.
 
 
 ## Running an app
@@ -124,80 +85,30 @@ The library does not replace Streamlit's execution model. It just adds a compone
 
 ## Why This Exists
 
-Plain Streamlit is fast to start with, low effort for good results, but more sophisticated apps often drift toward:
+As a Streamlit app grows, it can become hard to tell which callbacks write to a session key or which widgets need a unique prefix. A component groups that state, its callbacks and the layout that reads it.
 
-- One `st.session_state` to do it all... state data is centralized and doesn't live close to where it's used.
-- UI structure gets easily mixed with logic and data processing, dependant on script order/conditions/rerun logic, which can be harder to reason about in complex scenarios.
-- Streamlit's contraint on absolute widget keys makes achieving fully autonomous reusable blocks pretty tough (requires careful st.session_state management, and to automate key prefixing to avoid namespace collisions when duplicating a same block)
-- Reactive logic can live both in-line and in callbacks, with different timing behaviour, leading to subtle issues
-
-`st-components` gives you a more explicit structure:
-
-- Components own their layout and local state
-- Layout logic lives in the `render()` method
-- Reactive logic lives in callbacks and hooks
-- Keys stay purely local (only unique among siblings) — or auto-generated
-- The framework derives full tree paths automatically from the actual nesting of components
-- Using multiple instances of a same component becomes trivial
-- You get most of React goodies out of the box : state, lifecycle, functional components, hooks...
-
+Use local state for one instance, context for a subtree, and shared state for data that several pages need. If you already use React, you will recognize props, children and hooks. The examples introduce each concept through a working Streamlit interaction.
 
 ## Quick Start
 
-```python
-from st_components import App, Component
-from st_components.elements import button, container
+Run the first example after installation.
 
-
-class Counter(Component):
-
-    def __init__(self, **props):
-        super().__init__(**props)
-        self.state = dict(count=0)
-
-    def increment(self):
-        self.state.count += 1
-
-    def render(self):
-        return button(key="button", on_click=self.increment)(
-            f"Clicked {self.state.count} times"
-        )
-
-
-App(
-    container(key="home")(
-        Counter(key="counter_1"), # "app.home.counter_1.button" (internally)
-        Counter(key="counter_2"), # "app.home.counter_2.button" no collision
-    )
-).render()
+```bash
+python -m st_components.examples 01_hello
 ```
 
-Each `Counter` keeps its own state across reruns.
+The two counters share one class. The framework derives their distinct paths from the parent and the keys you give them. A child button can use the same local key in both instances.
 
-Children can be passed as positional arguments to `__init__`, or via `__call__` in a second step:
-
-```python
-# One-step — children as positional args, props as keyword args
-MyComponent(child_a, child_b, key="intro")
-
-# Two-step — props first, children second (closer to JSX)
-MyComponent(key="intro")(child_a, child_b)
-```
-
-Both forms are equivalent. The two-step style is the usual one because in Python keyword arguments must come after positional ones, and having props before children makes nested UI trees much easier to read:
+Use the first pair of parentheses for configuration and the second for children. This works for both components and layout elements.
 
 ```python
-# Two-step: props visually precede children — reads top-down like JSX
 container(key="page", border=True)(
     Header(key="h"),
     Body(key="b"),
 )
-
-# One-step: children before props — less readable for deep trees
-container(Header(key="h"), Body(key="b"), key="page", border=True)
 ```
 
-In practice, use one-step for simple wrappers with few or no props, and two-step for anything with a richer prop set.
+Components that inherit `Component.__init__` also accept positional children, as in `MyComponent(child_a, child_b, key="intro")`. Elements follow their own constructor signatures. For example, `container` accepts only keyword arguments in the first call.
 
 ## Mental Model
 
@@ -231,7 +142,7 @@ Keys identify a component among its siblings.
 - The framework derives full tree paths from the nesting: `app.dashboard.filters.name`.
 - Two nodes can both use `key="counter"` safely if they live in different branches.
 
-Keys are **optional**. When omitted, the framework auto-generates `{ClassName}_{child_index}`:
+For nodes that accept an omitted key, the framework uses the class name for a single child and `{ClassName}_{child_index}` for siblings.
 
 ```python
 # Explicit keys (recommended for stateful widgets and refs)
@@ -370,8 +281,8 @@ class RefDemo(Component):
 
     def capture(self):
         # Navigate to children by attribute — each returns a Ref
-        name_output = self.name.state().output or ""
-        count_value = self.counter.state().count
+        name_output = self.demo.name.state().output or ""
+        count_value = self.demo.counter.state().count
         self.state.snapshot = f"name={name_output}, count={count_value}"
 
     def render(self):
@@ -386,7 +297,7 @@ class RefDemo(Component):
 App(RefDemo(key="refs")).render()
 ```
 
-`self.name` resolves to `Ref("app.refs.demo.name")` — a lightweight path cursor. Call `.state()` to read, `ref(*children, **props)` to override, `.reset()` to clear.
+`self.demo.name` resolves to `Ref("app.refs.demo.name")` — a lightweight path cursor. Call `.state()` to read, `ref(*children, **props)` to override, `.reset()` to clear.
 
 You can also create an explicit `Ref()` and pass it via the `ref=` prop — useful when the accessing component is not an ancestor (e.g. a sibling reading another sibling's state via shared parent):
 
@@ -402,53 +313,43 @@ ref.state().output  # read the widget value
 
 ### Pattern 4: Fragments and scoped re-rendering
 
-In vanilla Streamlit, every widget interaction re-runs the entire script. With `st-components`, you can scope re-rendering to a subtree using the `fragment` element.
+Streamlit reruns the script by default. A scoped fragment lets a widget interaction rerun just one branch.
 
-**Step 1 — The problem.** Two counters on the same page. Click one, both re-render:
+**Step 1 — Start with two counters.** In the [opening example](#st-components), clicking either button renders both counters. Each keeps its own count.
 
-```python
-class Page(Component):
-    class S(State):
-        a: int = 0
-        b: int = 0
-
-    def render(self):
-        return columns(key="cols")(
-            button(key="a", on_click=lambda: self.state.update(a=self.state.a + 1))(f"A: {self.state.a}"),
-            button(key="b", on_click=lambda: self.state.update(b=self.state.b + 1))(f"B: {self.state.b}"),
-        )
-```
-
-**Step 2 — Scope it.** Wrap one side in `fragment(scoped=True)`. Now clicking inside the fragment only re-renders that subtree:
+**Step 2 — Scope one branch.** Keep the `Counter` class and replace the `App` call with this one.
 
 ```python
 from st_components.elements import fragment
 
-class Page(Component):
-    class S(State):
-        a: int = 0
-        b: int = 0
-
-    def render(self):
-        return columns(key="cols")(
-            button(key="a", on_click=lambda: self.state.update(a=self.state.a + 1))(f"A: {self.state.a}"),
-            fragment(key="right", scoped=True)(
-                button(key="b", on_click=lambda: self.state.update(b=self.state.b + 1))(f"B: {self.state.b}"),
-            ),
-        )
+App(
+    columns(key="votes")(
+        Counter(key="tea", label="Tea"),
+        fragment(key="right", scoped=True)(
+            Counter(key="coffee", label="Coffee"),
+        ),
+    )
+).render()
 ```
 
-Clicking B no longer re-renders A. That's it — one line of wrapping.
+Clicking **Coffee** now reruns only the right branch. Clicking **Tea** still reruns the full app.
 
-**Step 3 — Auto-refresh.** Add `run_every` and the fragment refreshes on a timer, independently:
+**Step 3 — Auto-refresh.** Read the time inside the child component so each timer tick computes a fresh value. A value computed by the parent would stay fixed until the parent runs again.
 
 ```python
-fragment(key="clock", scoped=True, run_every="2s")(
-    metric(key="time", label="Live", value=datetime.datetime.now().strftime("%H:%M:%S")),
-)
-```
+from datetime import datetime
 
-The clock ticks every 2 seconds. The rest of the page is untouched.
+from st_components import App, Component
+from st_components.elements import fragment, metric
+
+
+class Clock(Component):
+    def render(self):
+        return metric(key="time", label="Live", value=datetime.now().strftime("%H:%M:%S"))
+
+
+App(fragment(key="clock", scoped=True, run_every="2s")(Clock(key="live"))).render()
+```
 
 **Step 4 — Nest them.** Fragments nest naturally. Each is an independent re-render boundary:
 
@@ -640,7 +541,16 @@ container(key="dashboard")(
 )
 ```
 
-Without `scoped=True`, `fragment` is transparent grouping (like React's `<Fragment>`).
+By default, `fragment()` groups its children transparently. Use `parallel=True` for independent branches that can run concurrently during a full app render. This option also enables scoped reruns.
+
+```python
+columns(key="reports")(
+    fragment(key="sales", parallel=True)(SalesReport(key="report")),
+    fragment(key="orders", parallel=True)(OrdersReport(key="report")),
+)
+```
+
+Widget interactions rerun a single fragment sequentially. Give each branch its own component instances and synchronize writes to shared data. Render inside the fragment's own containers. Streamlit disallows writes to outside containers such as `sidebar` and `bottom` from parallel fragments.
 
 ### Scoped Rerun
 
@@ -787,7 +697,9 @@ See [`examples/05_styles.py`](examples/05_styles.py) for a guided tour.
 
 ## Examples
 
-The `examples/` directory contains numbered, self-contained Streamlit apps forming a guided progression:
+Each example shows focused code snippets alongside the live controls. Open **View full example source** to see how the app is built, including shared modules in the multipage examples.
+
+The gallery works with a standard installation. For Plotly, Matplotlib and the PDF viewer, install the optional dependencies with `pip install "streamlit[charts,pdf]"`.
 
 ```bash
 python -m st_components.examples 01_hello
@@ -841,15 +753,18 @@ The framework already does that for you. Reach local state with `self.state`, an
 
 If you need custom state shared across several components, declare it once with `app.create_shared_state("my_custom_state", State())` and consume it with `get_shared_state("my_custom_state")`.
 
-### Think in paths/refs, not instances
+### Identify a node by its path and type
 
-Because every rerun recreates the tree, the stable identity of a component is its location in the tree materialized as a resolved path, or a `Ref` object pointing to it, not the Python object from a previous run.
+A node keeps its fiber across reruns when its resolved path and type both stay the same. The type identifier combines the node kind (Component or Element), Python module and qualified name. This lets Streamlit recreate a class or decorated function on each run while preserving its state.
 
-Component instances are short-lived and not persisted, they won't survive the current render cycle. They will be discarded in the garbage collector at the end of it.
+```python
+def render(self):
+    if self.state.editing:
+        return EditForm(key="panel")
+    return ReadOnlyView(key="panel")
+```
 
-From the point of view of the framework's internals, they are mostly wrappers around their render function and hold no precious state.
-
-All that gives them a useful continuity (state, etc.) is persisted in and fetched from the `Fiber` at rendering time
+Switching views here unmounts the previous subtree, runs its cleanups and mounts the new view with fresh state, hooks, overrides and widget keys. A `Ref` addresses the path and will resolve to the new view. Give dynamically generated classes distinct keys if they share the same module and qualified name.
 
 This is why component coordination should preferably use the dedicated API:
 
@@ -859,7 +774,7 @@ This is why component coordination should preferably use the dedicated API:
 - shared state for app-level coordination
 - explicit `Ref()` + `ref=` prop only when you need more explicit or cross-branch reachability (sibling to sibling)
 
-Any custom data that's attached only on the instance will die with it at the end of the current cyle.
+Use `self.state` for values that must survive a rerun. Streamlit can recreate the Python instance on each run.
 
 ## Non-Goals
 
@@ -879,10 +794,11 @@ Install with dev dependencies:
 pip install -e ".[dev]"
 ```
 
-Run the test suite:
+Run the same checks as CI.
 
 ```bash
-pytest
+python -m ruff check
+python -m pytest -q
 ```
 
 Tests cover the core component model, elements, hooks, functional components, context, and the examples runner. They run without a live Streamlit server.

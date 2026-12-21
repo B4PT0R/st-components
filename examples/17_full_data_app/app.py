@@ -7,8 +7,7 @@ A realistic multipage data-science app demonstrating best practices:
 - Context for ambient config
 - Typed Props & State
 - Component composition and reuse
-- Lifecycle hooks (component_did_mount)
-- Functional components with use_memo
+- Memoized computations with use_memo
 - Separation of computation from rendering
 
 Run:
@@ -25,13 +24,13 @@ app = stc.App(
     DisplayContext.Provider(key="display", data=DisplayConfig(show_stats=True, chart_height=300))(
         Router(position="top", chrome=AppChrome)(
             Page(key="signal", nav_title="Signal", nav_icon=":material/show_chart:", default=True)(
-                "pages/signal_page.py"
+                "views/signal_page.py"
             ),
             Page(key="distribution", nav_title="Distribution", nav_icon=":material/bar_chart:")(
-                "pages/distribution_page.py"
+                "views/distribution_page.py"
             ),
             Page(key="regression", nav_title="Regression", nav_icon=":material/trending_up:")(
-                "pages/regression_page.py"
+                "views/regression_page.py"
             ),
         )
     ),

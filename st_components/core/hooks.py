@@ -132,7 +132,7 @@ def use_callback(callback, deps=None):
 
 
 def use_previous(value, initial=None):
-    """Return the value of *value* from the **previous** render.
+    """Return the value of *value* from the previous successful render.
 
     Returns *initial* on the first render::
 
@@ -140,10 +140,13 @@ def use_previous(value, initial=None):
         if prev_count is not None and prev_count != state.count:
             # count just changed
     """
-    ref = use_ref(initial)
-    previous = ref.current
-    ref.current = value
-    return previous
+    current = _current_node()
+    slot = current._use_hook_slot("previous")
+    if not slot.initialized:
+        slot.value = RefValue(initial)
+        slot.initialized = True
+    current._pending_previous.append((slot.value, value))
+    return slot.value.current
 
 
 def use_id():
@@ -183,6 +186,5 @@ def use_effect(effect, deps=None):
     index, slot = current._claim_hook_slot("effect")
     normalized_deps = _normalize_deps(deps)
     if not slot.initialized or normalized_deps is None or slot.deps != normalized_deps:
-        slot.deps = normalized_deps
-        slot.initialized = True
-        current._queue_hook_effect(index, effect)
+        # Only a successfully executed effect commits its dependencies.
+        current._queue_hook_effect(index, effect, normalized_deps)

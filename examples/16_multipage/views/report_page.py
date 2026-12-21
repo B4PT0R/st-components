@@ -1,10 +1,8 @@
-import sys
 from pathlib import Path
 
 from st_components import Component, get_app, get_shared_state, use_context
 from st_components.elements import (
     caption,
-    code,
     columns,
     container,
     info,
@@ -14,11 +12,7 @@ from st_components.elements import (
     text_area,
     title,
 )
-from examples._source import source_view
-
-MULTIPAGE_DIR = Path(__file__).resolve().parents[1]
-if str(MULTIPAGE_DIR) not in sys.path:
-    sys.path.insert(0, str(MULTIPAGE_DIR))
+from examples._source import excerpt, project_source
 
 from shared import AppModeContext
 
@@ -44,7 +38,7 @@ class ReportPage(Component):
         return container(key="page")(
             title(key="title")("Report page"),
             caption(key="caption")(
-                "This page lives in examples/16_multipage/pages/report_page.py and ends with get_app().render_page(...)."
+                "This page lives in examples/16_multipage/views/report_page.py and ends with get_app().render_page(...)."
             ),
             info(key="info")(
                 "This file-backed page renders inside the same `AppChrome` as the overview page — "
@@ -64,22 +58,30 @@ class ReportPage(Component):
                 on_change=self.sync_state("notes"),
             )("File page notes"),
             markdown(key="body")(
-                "This file is a regular Streamlit page source — but its content still lives "
-                "inside the Router's chrome. Path: `app.router.report.chrome.root...`.\n\n"
-                "No special router API is needed here: `get_app().render_page(ReportPage(...))` "
-                "goes through the same routed-render pipeline as inline pages, so the chrome "
-                "(sidebar, layout) wraps this page automatically. Shared state and context "
-                "carry over too."
+                "Change the team in the sidebar, then switch to Overview. Both pages read "
+                "`workspace.team`. The notes above belong to `ReportPage` alone."
             ),
             json(key="snapshot")(snapshot),
-            code(key="code", language="python")(
-                "from st_components import Component, get_app\n\n"
-                "class ReportPage(Component):\n"
-                "    def render(self):\n"
-                "        return ...  # no need to declare the sidebar here — chrome handles it\n\n"
-                "get_app().render_page(ReportPage(key=\"root\"))"
+            excerpt(
+                "report_code",
+                "The report reads the same workspace and context as Overview. "
+                "`render_page` places it inside the shared layout.",
+                """
+                class ReportPage(Component):
+                    def render(self):
+                        workspace = get_shared_state("workspace")
+                        app_mode = use_context(AppModeContext)
+                        return columns(key="metrics")(
+                            metric(key="team", label="Shared team", value=workspace.team),
+                            metric(key="app_mode", label="Context mode", value=app_mode.mode),
+                        )
+
+                get_app().render_page(ReportPage(key="root"))
+                """,
             ),
-            source_view(__file__),
+            project_source(
+                Path(__file__).resolve().parents[1], "views/report_page.py", "app.py", "shared.py",
+            ),
         )
 
 

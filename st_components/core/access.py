@@ -212,6 +212,14 @@ def reset_element(path=None):
             "Call it from within an Element render or pass an explicit path/Ref."
         )
 
+    retire_widget_key(element_path)
+    fiber = fibers().get(element_path)
+    if isinstance(fiber, ElementFiber):
+        fiber.state = type(fiber.state)()
+
+
+def retire_widget_key(element_path):
+    """Discard the old widget value and isolate the next mount at this path."""
     base_key = f"{element_path}.raw"
     current_key = widget_key(element_path)
     for key in {base_key, current_key}:
@@ -220,7 +228,3 @@ def reset_element(path=None):
     revisions = ss.get_or_init(ss.WIDGET_REVISIONS, dict)
     revisions[base_key] = revisions.get(base_key, 0) + 1
     ss.put(ss.WIDGET_REVISIONS, revisions)
-
-    fiber = fibers().get(element_path)
-    if isinstance(fiber, ElementFiber):
-        fiber.state = type(fiber.state)()

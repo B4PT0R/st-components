@@ -8,6 +8,8 @@ A Ref points to a node (Component or Element) by its fiber path.  It supports:
 """
 from .access import get_state, reset_element
 from .errors import RefError, StcTypeError, UnresolvedRefError
+from .models import ElementFiber
+from .store import fibers
 
 
 class Ref:
@@ -19,8 +21,8 @@ class Ref:
     ::
 
         # From a component:
-        me = self.ref()                    # ref to self
-        child = self.ref("panel.results")  # ref to a child
+        me = self.ref                         # ref to self
+        child = self.get_ref("panel.results")  # ref to a child
 
         # Navigate up:
         child.parent                       # ref to "panel"
@@ -32,14 +34,26 @@ class Ref:
         child.reset()
     """
 
-    __slots__ = ("path", "kind")
+    __slots__ = ("path", "_kind")
+
+    def __init__(self):
+        self.path = None
+        self._kind = None
+
+    @property
+    def kind(self):
+        """Follow the current occupant even if this path was rebound."""
+        fiber = fibers().get(self.path) if self.path is not None else None
+        if fiber is None:
+            return self._kind
+        return "element" if isinstance(fiber, ElementFiber) else "component"
 
     def __getitem__(self, key):
         """Navigate to a child node by key.
 
         ::
 
-            ref = self.ref()
+            ref = self.ref
             ref["panel"]["results"]        # Ref("app.page.panel.results")
             ref["panel"]["results"]("new") # override children
         """
@@ -49,8 +63,7 @@ class Ref:
     def __getattr__(self, name):
         """Shorthand for ``ref[name]`` — attribute-style navigation.
 
-        Falls back to ``__getitem__`` so it works even if the key collides
-        with a Ref method name::
+        Use bracket access for keys that collide with Ref methods::
 
             ref.panel.results          # same as ref["panel"]["results"]
         """
@@ -61,16 +74,12 @@ class Ref:
         except RuntimeError:
             raise AttributeError(name)
 
-    def __init__(self):
-        self.path = None
-        self.kind = None
-
     @classmethod
     def _from_path(cls, path):
         """Create a resolved Ref from an absolute fiber path."""
         ref = cls()
         ref.path = path
-        ref.kind = "component"
+        ref._kind = "component"
         return ref
 
     def __repr__(self):
@@ -80,7 +89,7 @@ class Ref:
 
     def _resolve(self, path, kind):
         self.path = path
-        self.kind = kind
+        self._kind = kind
 
     def _require_path(self):
         if self.path is None:
@@ -123,7 +132,6 @@ class Ref:
             ref(color="blue")(child_a, child_b)
         """
         path = self._require_path()
-        from .store import fibers
         fiber = fibers().get(path)
         if fiber is None:
             return self
@@ -139,7 +147,6 @@ class Ref:
     def reset(self):
         """Clear all overrides — the target reverts to parent-passed values."""
         path = self._require_path()
-        from .store import fibers
         fiber = fibers().get(path)
         if fiber is not None:
             fiber.overrides = None

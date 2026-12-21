@@ -13,12 +13,10 @@ from uuid import uuid4
 
 from modict import modict
 
-from .base import Component, Element, _as_tuple, _auto_key_children, render, render_to_element
+from .base import Anchor, Component, _auto_key_children, _resolve_children
 from .context import KEY, context_value_scope, get_context_value, set_context
 from .errors import StcTypeError
 from .models import ContextData, Props
-from .refs import bind_ref
-from .store import register_component, track_rendered_fiber, unregister_component
 
 
 class ContextProviderProps(Props):
@@ -26,13 +24,12 @@ class ContextProviderProps(Props):
     data: object = modict.factory(dict)
 
 
-class ContextFragment(Element):
-    """Invisible element that pushes context data while rendering children."""
+class ContextFragment(Anchor):
+    """Push context for children without mounting over the provider's fiber."""
 
     def render(self):
         with context_value_scope(self.props.context, self.props.data):
-            for child in self.children:
-                render(child)
+            super().render()
 
 
 class ContextProvider(Component):
@@ -59,24 +56,12 @@ class ContextProvider(Component):
 
     def _render_component_body(self, render_func):
         _auto_key_children([self])
-        self._fiber_key = KEY(self.key)
-        bind_ref(self, self._fiber_key, "component")
-        if not self.is_mounted:
-            self.mount()
-        if self.fiber.component_id != self._component_id:
-            unregister_component(self.fiber.component_id)
-            self.fiber.component_id = self._component_id
-        register_component(self._component_id, self)
-        track_rendered_fiber(self._fiber_key)
+        self._prepare_fiber(KEY(self.key))
         next_data = self._normalized_context_data()
         with set_context(key=self.key, component=self), context_value_scope(
             self.props.context, next_data
-        ):
-            self._begin_hook_cycle()
-            raw_children = _as_tuple(render_func())
-            _auto_key_children(raw_children)
-            children = [render_to_element(child, i) for i, child in enumerate(raw_children)]
-            self._end_hook_cycle()
+        ), self._hook_cycle():
+            children = _resolve_children(render_func())
             return ContextFragment(
                 key=self.key, context=self.props.context, data=next_data,
             )(*children)

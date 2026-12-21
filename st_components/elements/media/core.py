@@ -1,9 +1,9 @@
-from typing import Any, Literal
+from typing import Any, Literal, Sequence
 
 import streamlit as st
 
 from ...core import Element, Ref
-from ..prop_types import UseColumnWidth, Width, WidthWithoutContent
+from ..prop_types import Width, WidthWithoutContent
 
 
 class image(Element):
@@ -12,7 +12,6 @@ class image(Element):
         image: Any = None,
         caption: str | list[str] | None = None,
         width: Width = "content",
-        use_column_width: UseColumnWidth = None,
         clamp: bool = False,
         channels: Literal["RGB", "BGR"] = "RGB",
         output_format: Literal["auto", "JPEG", "PNG"] = "auto",
@@ -21,8 +20,22 @@ class image(Element):
         ref: Ref | None = None,
         use_container_width: bool | None = None,
         link: str | None = None,
+        alt: str | Sequence[str | None] | None = None,
     ):
-        Element.__init__(self, key=key, image=image, ref=ref, caption=caption, width=width, use_column_width=use_column_width, clamp=clamp, channels=channels, output_format=output_format, use_container_width=use_container_width, link=link)
+        Element.__init__(
+            self,
+            key=key,
+            image=image,
+            ref=ref,
+            caption=caption,
+            width=width,
+            clamp=clamp,
+            channels=channels,
+            output_format=output_format,
+            use_container_width=use_container_width,
+            link=link,
+            alt=alt,
+        )
 
     def render(self):
         image_data = self.children[0] if self.children else self.props.get("image")
@@ -43,8 +56,22 @@ class audio(Element):
         loop: bool = False,
         autoplay: bool = False,
         width: WidthWithoutContent = "stretch",
+        alt: str | None = None,
     ):
-        Element.__init__(self, key=key, data=data, format=format, start_time=start_time, ref=ref, sample_rate=sample_rate, end_time=end_time, loop=loop, autoplay=autoplay, width=width)
+        Element.__init__(
+            self,
+            key=key,
+            data=data,
+            format=format,
+            start_time=start_time,
+            ref=ref,
+            sample_rate=sample_rate,
+            end_time=end_time,
+            loop=loop,
+            autoplay=autoplay,
+            width=width,
+            alt=alt,
+        )
 
     def render(self):
         data = self.children[0] if self.children else self.props.get("data")
@@ -66,8 +93,23 @@ class video(Element):
         autoplay: bool = False,
         muted: bool = False,
         width: WidthWithoutContent = "stretch",
+        alt: str | None = None,
     ):
-        Element.__init__(self, key=key, data=data, format=format, start_time=start_time, ref=ref, subtitles=subtitles, end_time=end_time, loop=loop, autoplay=autoplay, muted=muted, width=width)
+        Element.__init__(
+            self,
+            key=key,
+            data=data,
+            format=format,
+            start_time=start_time,
+            ref=ref,
+            subtitles=subtitles,
+            end_time=end_time,
+            loop=loop,
+            autoplay=autoplay,
+            muted=muted,
+            width=width,
+            alt=alt,
+        )
 
     def render(self):
         data = self.children[0] if self.children else self.props.get("data")

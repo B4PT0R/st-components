@@ -6,10 +6,10 @@ Introduces: ContextData, create_context, Provider, use_context.
 """
 import st_components as stc
 from st_components.elements import (
-    button, columns, container, divider, markdown, metric, selectbox,
+    columns, container, divider, markdown, metric, selectbox,
 )
 
-from examples._source import source_view
+from examples._source import excerpt, source_view
 
 
 # ---------------------------------------------------------------------------
@@ -79,6 +79,12 @@ class ContextDemo(stc.Component):
                 "**What to try:** change the mode or accent below — every consumer updates, "
                 "even the deeply nested one that never received these values as props."
             ),
+            excerpt(
+                "context_code",
+                "Define the data once. These defaults apply when a consumer has no provider above it.",
+                ThemeData,
+                'ThemeContext = stc.create_context(ThemeData(), name="theme")',
+            ),
             divider(key="d1"),
             markdown(key="h1")("### Provider controls"),
             columns(key="controls")(
@@ -88,6 +94,21 @@ class ContextDemo(stc.Component):
                 selectbox(key="accent", options=accent_options,
                           index=accent_options.index(self.state.accent),
                           on_change=self.sync_state("accent"))("Accent"),
+            ),
+            excerpt(
+                "provider_code",
+                "The controls update local state. Pass those values to the provider around both "
+                "branches.",
+                """
+                ThemeContext.Provider(
+                    key="theme_provider",
+                    data=ThemeData(mode=self.state.mode, accent=self.state.accent),
+                )(
+                    ThemeBadge(key="badge_1"),
+                    ThemeBadge(key="badge_2"),
+                    MiddleLayer(key="middle"),
+                )
+                """,
             ),
             # The Provider wraps the subtree — all descendants see the new values
             ThemeContext.Provider(
@@ -102,6 +123,21 @@ class ContextDemo(stc.Component):
                     ),
                     MiddleLayer(key="middle"),
                 ),
+            ),
+            excerpt(
+                "consumer_code",
+                "`MiddleLayer` renders `DeepChild` without passing a theme. Both the badges and the "
+                "nested child read the nearest provider.",
+                """
+                @stc.component
+                def MiddleLayer(props):
+                    return container(key="box", border=True)(DeepChild(key="deep"))
+
+                @stc.component
+                def DeepChild(props):
+                    theme = stc.use_context(ThemeContext)
+                    return markdown(key="msg")(f"mode={theme.mode}, accent={theme.accent}")
+                """,
             ),
             source_view(__file__),
         )

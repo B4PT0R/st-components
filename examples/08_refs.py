@@ -13,7 +13,7 @@ from st_components.elements import (
     metric, text_input,
 )
 
-from examples._source import source_view
+from examples._source import excerpt, source_view
 
 
 class CounterCard(stc.Component):
@@ -160,8 +160,8 @@ class TreeNavDemo(stc.Component):
     def walk_down(self):
         self.state.chain = (
             f"self.root = {self.root.path}\n"
-            f"self.root.page = {self.root.page.path}\n"
-            f"self.root.page.nav = {self.root.page.nav.path}"
+            f"self.root.RefsDemo.page = {self.root.RefsDemo.page.path}\n"
+            f"self.root.RefsDemo.page.nav = {self.root.RefsDemo.page.nav.path}"
         )
 
     def render(self):
@@ -209,6 +209,13 @@ class RefsDemo(stc.Component):
             ExplicitRefDemo(key="explicit"),
             divider(key="d4"),
             TreeNavDemo(key="nav"),
+            excerpt(
+                "paths",
+                "Start at the current ref and follow `parent` to the top, or start at `root` and "
+                "follow the keys.",
+                TreeNavDemo.walk_up,
+                TreeNavDemo.walk_down,
+            ),
             source_view(__file__),
         )
 

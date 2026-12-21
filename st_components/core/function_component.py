@@ -6,14 +6,15 @@ fiber identity across reruns).
 """
 import inspect
 from functools import wraps
+from weakref import WeakKeyDictionary, ref
 
 from .base import Component
 from .errors import ComponentDefinitionError
 from .models import Props
 
 
-FUNCTION_COMPONENT_REGISTRY = {}
-"""Cache: function → generated Component class (stable across reruns)."""
+FUNCTION_COMPONENT_REGISTRY = WeakKeyDictionary()
+"""Weak keys and values avoid retaining prior script namespaces via render closures."""
 
 
 def _validate_function_component_signature(func):
@@ -88,7 +89,8 @@ def component(func):
         raise ComponentDefinitionError(f"@component expects a callable, got {type(func).__name__!r}.")
     _validate_function_component_signature(func)
 
-    component_class = FUNCTION_COMPONENT_REGISTRY.get(func)
+    cached = FUNCTION_COMPONENT_REGISTRY.get(func)
+    component_class = cached() if cached is not None else None
     if component_class is None:
         def render(self):
             return func(self.props.exclude("key", "ref"))
@@ -106,7 +108,7 @@ def component(func):
             class_dict["__props_class__"] = props_cls
 
         component_class = type(func.__name__, (Component,), class_dict)
-        FUNCTION_COMPONENT_REGISTRY[func] = component_class
+        FUNCTION_COMPONENT_REGISTRY[func] = ref(component_class)
 
     @wraps(func)
     def instantiate(**props):

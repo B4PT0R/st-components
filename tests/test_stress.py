@@ -161,9 +161,9 @@ class TestDynamicTree:
         App()(Root(key="r", n=5)).render()
 
         assert len(unmounted) == 15
-        remaining = [k for k in fibers() if "item_" in k]
-        # 5 leaves x 2 (component fiber + anchor element fiber)
-        assert len(remaining) == 10
+        # Returning None must not allocate an invisible Value fiber.
+        remaining = {k for k in fibers() if "item_" in k}
+        assert remaining == {f"app.r.item_{i}" for i in range(5)}
 
 
 # =====================================================================

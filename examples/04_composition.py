@@ -10,7 +10,7 @@ from st_components.elements import (
     metric, success, tabs, text_area, warning,
 )
 
-from examples._source import source_view
+from examples._source import excerpt, source_view
 
 
 # ---------------------------------------------------------------------------
@@ -133,8 +133,49 @@ class CompositionDemo(stc.Component):
             ),
             divider(key="d1"),
             ChildrenDemo(key="children"),
+            excerpt(
+                "section_code",
+                "`Section` places its children after the title and optional description.",
+                Section,
+            ),
             LayoutDemo(key="layout"),
+            excerpt(
+                "layout_code",
+                "The editor stacks the draft above a row. Its two columns hold the action and its "
+                "feedback.",
+                """
+                expander(key="editor", label="Mini editor", expanded=True)(
+                    text_area(key="draft", height=120, placeholder="Write something, then save.",
+                              on_change=self.mark_dirty)("Draft"),
+                    columns(key="bar")(
+                        button(key="save", on_click=self.mark_saved, type="primary")("Save"),
+                        success(key="ok")("Saved") if self.state.saved else warning(key="dirty")("Unsaved"),
+                    ),
+                )
+                """,
+            ),
             ReuseDemo(key="reuse"),
+            excerpt(
+                "card_code",
+                "`CounterCard` takes a label from its parent and keeps its own count.",
+                CounterCard,
+            ),
+            excerpt(
+                "reuse_code",
+                "Each tab receives one row. The four keys identify four independent counters.",
+                """
+                tabs(key="groups", tabs=["Team A", "Team B"])(
+                    columns(key="a")(
+                        CounterCard(key="a1", label="Alice"),
+                        CounterCard(key="a2", label="Bob"),
+                    ),
+                    columns(key="b")(
+                        CounterCard(key="b1", label="Carol"),
+                        CounterCard(key="b2", label="Dave"),
+                    ),
+                )
+                """,
+            ),
             source_view(__file__),
         )
 

@@ -5,22 +5,17 @@ Demonstrates:
 - use_memo with shared state deps for reactive computation
 - Altair chart integration
 """
-import sys
 from pathlib import Path
 
 import altair as alt
 import numpy as np
 import pandas as pd
 
-PARENT = Path(__file__).resolve().parents[1]
-if str(PARENT) not in sys.path:
-    sys.path.insert(0, str(PARENT))
-
 import st_components as stc
 from st_components.elements import (
-    altair_chart, caption, columns, container, divider, markdown, selectbox, slider,
+    altair_chart, columns, container, selectbox, slider,
 )
-from examples._source import source_view
+from examples._source import excerpt, project_source
 from shared import DisplayContext
 from components import Section, StatsRow
 
@@ -110,7 +105,36 @@ class DistributionAnalyzer(stc.Component):
                 {"label": "P95", "value": computed["p95"]},
             ]) if display.show_stats else None,
             altair_chart(key="hist", width="stretch")(chart),
-            source_view(__file__),
+            excerpt(
+                "memo_code",
+                "Change the distribution or the shared sample size to recompute the histogram.",
+                """
+                settings = stc.get_shared_state("settings")
+                computed = stc.use_memo(
+                    lambda: _compute_distribution(
+                        self.state.dist, self.state.loc, self.state.scale,
+                        settings.seed, settings.n_samples,
+                    ),
+                    deps=[self.state.dist, self.state.loc, self.state.scale,
+                          settings.seed, settings.n_samples],
+                )
+                """,
+            ),
+            excerpt(
+                "display_code",
+                "`StatsRow` turns a list of measurements into cards when `DisplayConfig.show_stats` is true.",
+                """
+                display = stc.use_context(DisplayContext)
+                StatsRow(key="stats", stats=[
+                    {"label": "Mean", "value": computed["mean"]},
+                    {"label": "Std", "value": computed["std"]},
+                ]) if display.show_stats else None
+                """,
+                StatsRow,
+            ),
+            project_source(
+                Path(__file__).resolve().parents[1], "views/distribution_page.py", "app.py", "shared.py", "components.py",
+            ),
         )
 
 

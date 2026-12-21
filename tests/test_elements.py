@@ -3,7 +3,7 @@ Tests for get_state(), widget_output(), Ref, reset_element(), and built-in eleme
 """
 import inspect
 import importlib
-from typing import Iterable, Literal
+from typing import Iterable, Literal, Sequence
 
 from st_components.core import callback, Component, Element, Ref, render, ctx, reset_element, widget_output, get_state
 from st_components.elements.factory import widget_callback
@@ -499,7 +499,8 @@ def test_text_and_media_wrappers_expose_explicit_signatures():
     assert markdown_params["width"].annotation == text_elements_module.Width | Literal["auto"]
     assert title_params["anchor"].annotation == text_elements_module.Anchor
     assert badge_params["color"].annotation == text_elements_module.BadgeColor
-    assert image_params["use_column_width"].annotation == media_elements_module.UseColumnWidth
+    assert "use_column_width" not in image_params
+    assert image_params["alt"].annotation == str | Sequence[str | None] | None
     assert image_params["channels"].annotation == Literal["RGB", "BGR"]
     assert audio_params["width"].annotation == media_elements_module.WidthWithoutContent
 
@@ -543,12 +544,7 @@ def test_spinner_element_wraps_child_render():
     ]
 
 
-def test_data_editor_wrapper():
-    import sys
-    import importlib
-    importlib.import_module("st_components.elements.input.data_editor")
-    data_editor_module = sys.modules["st_components.elements.input.data_editor"]
-
+def test_data_editor_wrapper(monkeypatch):
     editor_ref = Ref()
     seen = []
     edited_rows = [{"task": "Ship it", "done": True}]
@@ -564,9 +560,8 @@ def test_data_editor_wrapper():
             on_change()
         return edited_rows
 
-    _mock_st.data_editor.side_effect = fake_data_editor
-    original_resolver = data_editor_module.data_editor._resolve_output
-    data_editor_module.data_editor._resolve_output = staticmethod(lambda data, state: edited_rows)
+    monkeypatch.setattr(_mock_st.data_editor, "side_effect", fake_data_editor)
+    monkeypatch.setattr(data_editor, "_resolve_output", staticmethod(lambda data, state: edited_rows))
 
     class TableForm(Component):
         def on_edit(self, value):
@@ -580,21 +575,12 @@ def test_data_editor_wrapper():
                 on_change=self.on_edit,
             )
 
-    try:
-        # Pre-set session_state as Streamlit would before the rerun
-        _session_data["app.table.editor.raw"] = editing_state
-        ctx.replace("key", [fake_ctx("app")])
-        render(TableForm(key="table"))
-        ctx.replace("key", [])
-
-        # Assertions inside try: state.output is a computed that reads session_state
-        # and applies postprocess — both must still be active at assertion time.
-        assert editor_ref.path == "app.table.editor"
-        assert editor_ref.state().output == edited_rows
-        assert seen == [edited_rows], f"callback saw: {seen}"
-    finally:
-        data_editor_module.data_editor._resolve_output = original_resolver
-        del _session_data["app.table.editor.raw"]
+    _session_data["app.table.editor.raw"] = editing_state
+    ctx.replace("key", [fake_ctx("app")])
+    render(TableForm(key="table"))
+    assert editor_ref.path == "app.table.editor"
+    assert editor_ref.state().output == edited_rows
+    assert seen == [edited_rows]
 
 
 def test_chat_input_wrapper():
@@ -843,7 +829,7 @@ def test_dialog_wrapper():
 
     class Modal(Component):
         def render(self):
-            return dialog(key="confirm", title="Confirm action")(
+            return dialog(key="confirm", title="Confirm action", position="right")(
                 text_input(key="name", value="Alice")("Name")
             )
 
@@ -851,7 +837,7 @@ def test_dialog_wrapper():
     render(Modal(key="modal"))
     ctx.replace("key", [])
 
-    assert dialog_calls == [("Confirm action", {"width": "small", "dismissible": True, "icon": None, "on_dismiss": "ignore"})], (
+    assert dialog_calls == [("Confirm action", {"width": "small", "dismissible": True, "icon": None, "position": "right", "on_dismiss": "ignore"})], (
         f"got dialog calls: {dialog_calls}"
     )
     assert text_input_keys == ["app.modal.confirm.name.raw"], (

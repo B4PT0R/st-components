@@ -32,9 +32,6 @@ from .store import (
     begin_render_cycle,
     declare_shared_state,
     end_render_cycle,
-    register_component,
-    track_rendered_fiber,
-    unregister_component,
 )
 
 
@@ -94,7 +91,9 @@ class App(Component):
         # Read existing fiber overrides to avoid clobbering runtime changes.
         from .store import fibers as _fibers
         existing = _fibers().get("app")
-        ov = (existing.overrides or {}).get("props", {}) if existing else {}
+        ov = {}
+        if existing is not None and existing.node_type == self._node_type:
+            ov = (existing.overrides or {}).get("props", {})
 
         _VALID_LAYOUTS = ("centered", "wide")
         _VALID_SIDEBAR = ("auto", "expanded", "collapsed")
@@ -485,16 +484,12 @@ class App(Component):
     @staticmethod
     def _set_streamlit_options(prefix, data):
         """Recursively apply config options via streamlit.config.set_option()."""
-        try:
-            from streamlit import config as streamlit_config
-        except Exception:
-            return
         for key, value in data.items():
             option_key = f"{prefix}.{key}"
             if isinstance(value, dict):
                 App._set_streamlit_options(option_key, value)
             else:
-                streamlit_config.set_option(option_key, value)
+                st.config.set_option(option_key, value)
 
     def _apply_theme_runtime(self):
         theme = self._theme_dict()
@@ -567,15 +562,7 @@ class App(Component):
 
     def _prepare_app_fiber(self):
         """Mount/reattach the App fiber and register in the component store."""
-        self._fiber_key = self.key
-        if not self.is_mounted:
-            self.mount()
-        if self.fiber.component_id != self._component_id:
-            unregister_component(self.fiber.component_id)
-            self.fiber.component_id = self._component_id
-        register_component(self._component_id, self)
-        self._apply_overrides()
-        track_rendered_fiber(self._fiber_key)
+        self._prepare_fiber(self.key)
 
     def _render_with_cycle(self, body):
         """Run *body* inside a full render cycle (begin → prepare → render → end)."""
@@ -700,10 +687,9 @@ class App(Component):
 
         while isinstance(node, ContextProvider):
             if len(node.children) != 1:
-                raise AppError(
-                    "ContextProviders above Router must wrap exactly one child root. "
-                    f"Got {len(node.children)} children in {type(node).__name__}."
-                )
+                if any(isinstance(child, Router) for child in node.children):
+                    raise RouterError("Router must be the sole child of its ContextProvider.")
+                return None, None
             wrappers.append(node)
             node = node.children[0]
 
@@ -785,34 +771,20 @@ class App(Component):
     # ── Render ───────────────────────────────────────────────────────────
 
     def _run_app(self, root):
-        """Main render entry: apply config/styles, detect Router, dispatch to the right render path."""
-        """Run all App infrastructure around the rendered root."""
-        # Multiple children — render them all sequentially
-        if isinstance(root, (tuple, list)):
-            for child in root:
-                if isinstance(child, Router):
-                    raise RouterError(
-                        "Router must be the sole direct child of App — "
-                        "it cannot be mixed with other children. "
-                        "Move sibling components inside Page sources or wrap them in a ContextProvider above Router."
-                    )
-            try:
-                self._apply_page_config()
-                self._apply_styles()
-                return self._render_root_sequence(root)
-            finally:
-                from .local_storage import render_local_storage
-                from .rerun import check_rerun
-                render_local_storage()
-                check_rerun()
-
+        """Dispatch a root, a sequence of roots, or a routed page."""
+        multiple = isinstance(root, (tuple, list))
+        if multiple and any(isinstance(child, Router) for child in root):
+            raise RouterError(
+                "Router must be the sole direct child of App — "
+                "it cannot be mixed with other children. "
+                "Move sibling components inside Page sources or wrap them in a ContextProvider above Router."
+            )
         wrappers, router = self._unwrap_router(root)
-
         try:
             if router is None:
                 self._apply_page_config()
                 self._apply_styles()
-                return self._render_root(root)
+                return self._render_root_sequence(root) if multiple else self._render_root(root)
 
             navigation_pages, page_map = self._build_navigation_pages(router, wrappers=wrappers)
             current = st.navigation(

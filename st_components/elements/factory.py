@@ -12,14 +12,15 @@ Public:
     render_handle / get_render_target — container handle tracking.
     element_factory — generate an Element subclass from an st.* callable.
 """
+
 from contextlib import contextmanager
 
 from ..core import Element  # noqa: F401
 from ..core.access import callback, widget_key, widget_output  # noqa: F401
 from ..core.context import ctx, set_context
 
-
 # ── Render target tracking ───────────────────────────────────────────────────
+
 
 @contextmanager
 def render_handle(handle, path=None):
@@ -53,6 +54,7 @@ def get_render_target():
                     MyComponent(key="dyn").render()
     """
     from modict import modict
+
     handle = ctx.current("render_handle")
     if handle is None:
         return None
@@ -63,11 +65,11 @@ def get_render_target():
 def _props():
     """Return the props of the currently rendering Component/Element."""
     from ..core.context import get_rendering_component
+
     component = get_rendering_component()
     if component is None:
         raise RuntimeError("widget helpers must be called from within a Component.render() method.")
     return component.props
-
 
 
 def widget_child(prop_name, default=None):
@@ -84,12 +86,15 @@ def widget_props(*excluded):
 def widget_callback(prop_name="on_change"):
     """Wrap the *prop_name* prop of the currently rendering Element as a widget callback.
 
-    Shorthand for ``callback(props.get(prop_name))``: resolves props from the
-    active render context and delegates to ``callback()``.
+    Pass native rerun modes through unchanged. Wrap callables with the
+    current element context so they can read their widget output.
 
     Returns ``None`` when the prop is absent or ``None``.
     """
-    return callback(_props().get(prop_name))
+    handler = _props().get(prop_name)
+    if isinstance(handler, str) and handler in ("rerun", "ignore"):
+        return handler
+    return callback(handler)
 
 
 __all__ = [
@@ -106,7 +111,19 @@ __all__ = [
 ]
 
 
-def element_factory(streamlit_fn, *, child_prop=None, callback_prop=None, default_prop=None, props_schema=None, spec_prop=None, spec_type="int", has_key=True, slots=None, default_slot=None):
+def element_factory(
+    streamlit_fn,
+    *,
+    child_prop=None,
+    callback_prop=None,
+    default_prop=None,
+    props_schema=None,
+    spec_prop=None,
+    spec_type="int",
+    has_key=True,
+    slots=None,
+    default_slot=None,
+):
     """Generate an Element subclass wrapping *streamlit_fn*.
 
     Args:
@@ -157,11 +174,11 @@ def element_factory(streamlit_fn, *, child_prop=None, callback_prop=None, defaul
     excluded = [x for x in (child_name, callback_prop, spec_prop) if x is not None]
 
     def render(self):
-        from ..core.context import get_rendering_component
         from ..core.base import render as render_child
-        children = get_rendering_component().props.children
+
+        children = self.children
         if spec_prop is not None:
-            spec = _props().get(spec_prop)
+            spec = self.props.get(spec_prop)
             if spec is None:
                 spec = len(children) if spec_type == "int" else [str(i) for i in range(len(children))]
             args = [spec]
@@ -174,15 +191,20 @@ def element_factory(streamlit_fn, *, child_prop=None, callback_prop=None, defaul
             kw["key"] = widget_key()
         result = streamlit_fn(*args, **kw, **widget_props(*excluded))
         if isinstance(result, (list, tuple)) and result and hasattr(result[0], "__enter__"):
-            for ctx, child in zip(result, children):
-                with ctx:
+            for handle, child in zip(result, children):
+                with handle:
                     render_child(child)
         elif hasattr(result, "__enter__"):
             with result:
                 for child in children:
                     render_child(child)
 
-    cls_attrs = {"render": render, "_default_output_prop": default_prop}
+    cls_attrs = {
+        "__module__": streamlit_fn.__module__,
+        "__qualname__": getattr(streamlit_fn, "__qualname__", streamlit_fn.__name__),
+        "render": render,
+        "_default_output_prop": default_prop,
+    }
     if props_schema is not None:
         cls_attrs["__props_class__"] = props_schema
     if slots is not None:

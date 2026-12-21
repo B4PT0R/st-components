@@ -13,37 +13,20 @@ Internal:
     register_component / resolve_component / unregister_component — registry ops.
     track_rendered_fiber / mark_subtree_keep_alive — fiber lifecycle tracking.
 """
+from contextlib import contextmanager
+from contextvars import ContextVar
 from copy import deepcopy
+from threading import Event, Lock
 
 from . import _session as ss
 from .errors import SharedStateError, StcTypeError
 from .models import ElementFiber, Fibers, SharedStates, State
 
-try:
-    from streamlit.runtime.scriptrunner import get_script_run_ctx
-except Exception:  # pragma: no cover - fallback for bare mode / test doubles
-    get_script_run_ctx = None
 
-
-# ── Component registry ───────────────────────────────────────────────────────
-# Maps component_id → live Component instance.  Module-level dict (not in
-# session_state) because Component objects are not serializable.  Partitioned
-# by Streamlit session id so concurrent sessions don't collide.  Entries are
-# pruned each render cycle by begin_render_cycle → _reset_registry().
-
-_COMPONENT_REGISTRIES: dict[str, dict] = {}
-
-
-def _session_id():
-    """Return the current Streamlit session ID, or 'bare' in test/headless mode."""
-    if get_script_run_ctx is None:
-        return "bare"
-    ctx = get_script_run_ctx()
-    return getattr(ctx, "session_id", "bare") if ctx else "bare"
-
-
+# The registry must survive reruns for unmount hooks, but must not outlive the
+# session. Keep live instances separate from the serializable fiber records.
 def _component_registry():
-    return _COMPONENT_REGISTRIES.setdefault(_session_id(), {})
+    return ss.get_or_init(ss.COMPONENTS, dict)
 
 
 def register_component(component_id, component):
@@ -57,15 +40,6 @@ def resolve_component(component_id):
 def unregister_component(component_id):
     if component_id is not None:
         _component_registry().pop(component_id, None)
-
-
-def _reset_registry():
-    """Drop all entries for the current session.
-
-    Called at the start of each render cycle — components are re-created on
-    every Streamlit rerun, so stale entries are never needed.
-    """
-    _COMPONENT_REGISTRIES[_session_id()] = {}
 
 
 # ── Shared state ─────────────────────────────────────────────────────────────
@@ -119,34 +93,71 @@ def clear_shared_state(namespace=None):
 
 # ── Fibers ───────────────────────────────────────────────────────────────────
 
-_fibers_cache: Fibers | None = None
-
-
 def fibers() -> Fibers:
-    global _fibers_cache
-    if _fibers_cache is not None:
-        return _fibers_cache
-    f = ss.get_or_init(ss.FIBERS, Fibers)
-    _fibers_cache = f
-    return f
+    """Resolve the current session on every access, including pre-render callbacks."""
+    return ss.get_or_init(ss.FIBERS, Fibers)
 
 
-def _invalidate_fibers_cache():
-    global _fibers_cache
-    _fibers_cache = None
+class _RenderCycle:
+    """One render cycle, shared by Streamlit's copied worker contexts."""
+
+    def __init__(self):
+        self.lock = Lock()
+        self.rendered: set[str] = set()
+        self.pending: list[Event] = []
+
+    def wait(self):
+        # A running worker can dispatch nested fragments before it finishes.
+        # Don't join Streamlit's executor: that would shut it down for the app.
+        while True:
+            with self.lock:
+                if not self.pending:
+                    return
+                done = self.pending.pop()
+            while not done.wait(timeout=0.1):
+                # Session access is a Streamlit yield point for stop/rerun.
+                ss.has(ss.FIBERS)
 
 
-def _render_cycle_fibers():
-    return ss.get_or_init(ss.CYCLE_FIBERS, set)
+_cycle: ContextVar[_RenderCycle | None] = ContextVar("stc_cycle", default=None)
+
+
+def register_parallel_fragment() -> Event | None:
+    cycle = _cycle.get()
+    if cycle is None:
+        return None
+    done = Event()
+    with cycle.lock:
+        cycle.pending.append(done)
+    return done
 
 
 def track_rendered_fiber(fiber_key):
-    if ss.has(ss.CYCLE_FIBERS):
-        _render_cycle_fibers().add(fiber_key)
+    cycle = _cycle.get()
+    if cycle is not None:
+        with cycle.lock:
+            cycle.rendered.add(fiber_key)
+
+
+def mount_fiber(path, fiber):
+    tree = fibers()
+    cycle = _cycle.get()
+    if cycle is None:
+        tree[path] = fiber
+    else:
+        with cycle.lock:
+            tree[path] = fiber
 
 
 def mark_subtree_keep_alive(prefix):
-    for key, fiber in fibers().items():
+    tree = fibers()
+    cycle = _cycle.get()
+    if cycle is not None:
+        with cycle.lock:
+            entries = list(tree.items())
+    else:
+        entries = tree.items()
+    for key, fiber in entries:
         if key == prefix or key.startswith(prefix + "."):
             fiber.keep_alive = True
 
@@ -162,14 +173,34 @@ def begin_render_cycle():
     """
     from .context import _reset_runtime_context
 
-    # Reset transient render context and caches
     _reset_runtime_context()
-    _invalidate_fibers_cache()
 
     # Prepare fiber tracking
     for fiber in fibers().values():
         fiber.keep_alive = False
-    ss.put(ss.CYCLE_FIBERS, set())
+    _component_registry()
+    _cycle.set(_RenderCycle())
+
+
+@contextmanager
+def fragment_render_cycle(path):
+    """A widget rerun owns only its fragment's descendants.
+
+    During a full run (including copied worker contexts) or nested rendering,
+    the surrounding cycle already handles effects and stale-fiber cleanup.
+    """
+    if _cycle.get() is not None:
+        yield
+        return
+    prefix = path + "."
+    for key, fiber in fibers().items():
+        if key.startswith(prefix):
+            fiber.keep_alive = False
+    _cycle.set(_RenderCycle())
+    try:
+        yield
+    finally:
+        end_render_cycle(prefix=prefix)
 
 
 def _cleanup_effect_slots(hooks):
@@ -191,49 +222,105 @@ def _cleanup_effect_slots(hooks):
         raise first_error
 
 
-def _unmount_stale_fibers(rendered_fibers):
+def unmount_fiber(path, component=None):
+    """Release hook resources and detach the node, even on cleanup errors."""
+    tree = fibers()
+    fiber = tree[path]
+    if component is None:
+        component = resolve_component(fiber.component_id)
+    try:
+        try:
+            _cleanup_effect_slots(fiber.hooks)
+        finally:
+            if component is not None:
+                component.component_did_unmount()
+    finally:
+        unregister_component(fiber.component_id)
+        cycle = _cycle.get()
+        if cycle is None:
+            del tree[path]
+        else:
+            with cycle.lock:
+                del tree[path]
+
+
+def reconcile_node(path, node_type):
+    """Unmount an incompatible subtree before binding the replacement's refs."""
+    tree = fibers()
+    existing = tree.get(path)
+    if existing is None or existing.node_type == node_type:
+        return
+
+    from .access import retire_widget_key
+
+    # Snapshot before callbacks. Never hold the cycle lock across user code.
+    cycle = _cycle.get()
+    if cycle is None:
+        keys = list(tree)
+    else:
+        with cycle.lock:
+            keys = list(tree)
+    prefix = path + "."
+    subtree = [key for key in keys if key == path or key.startswith(prefix)]
+    first_error = None
+    for key in sorted(subtree, key=lambda k: k.count("."), reverse=True):
+        fiber = tree.get(key)
+        if fiber is None:
+            continue
+        try:
+            unmount_fiber(key)
+        except Exception as exc:
+            if first_error is None:
+                first_error = exc
+        finally:
+            if isinstance(fiber, ElementFiber):
+                retire_widget_key(key)
+    if first_error is not None:
+        raise first_error
+
+
+def _unmount_stale_fibers(rendered_fibers, prefix):
     """Remove fibers that were not rendered (unless keep_alive).
 
     Robust: processes all stale fibers even if individual cleanups raise.
     The first error is re-raised after all fibers have been processed.
     """
     all_fibers = fibers()
-    stale_keys = [k for k in all_fibers if k not in rendered_fibers]
+    stale_keys = [k for k in all_fibers if k.startswith(prefix) and k not in rendered_fibers]
     first_error = None
     for fiber_key in stale_keys:
         fiber = all_fibers.get(fiber_key)
         if fiber is None or fiber.keep_alive:
             continue
         try:
-            if isinstance(fiber, ElementFiber):
-                _cleanup_effect_slots(fiber.hooks)
-            else:
-                component = resolve_component(fiber.component_id)
-                if component is not None:
-                    component._cleanup_hook_effects()
-                    component.component_did_unmount()
-                unregister_component(fiber.component_id)
+            unmount_fiber(fiber_key)
         except Exception as exc:
             if first_error is None:
                 first_error = exc
-        del all_fibers[fiber_key]
     if first_error is not None:
         raise first_error
 
 
-def end_render_cycle():
+def end_render_cycle(*, prefix=""):
     """Finalize a render cycle: unmount stale fibers, run lifecycle hooks, flush effects.
 
     Robust: each phase completes fully even if individual callbacks raise.
     Errors are collected and the first is re-raised after all work is done.
     """
-    rendered_fibers = _render_cycle_fibers()
+    cycle = _cycle.get()
+    if cycle is None:
+        return
+    try:
+        cycle.wait()
+    finally:
+        _cycle.set(None)
+    rendered_fibers = cycle.rendered
     all_fibers = fibers()
     first_error = None
 
     # 1. Unmount stale fibers
     try:
-        _unmount_stale_fibers(rendered_fibers)
+        _unmount_stale_fibers(rendered_fibers, prefix)
     except Exception as exc:
         if first_error is None:
             first_error = exc
@@ -245,21 +332,28 @@ def end_render_cycle():
             continue
 
         component = resolve_component(fiber.component_id)
+        if component is not None:
+            if component._render_failed:
+                continue
+            try:
+                if fiber.previous_state is not None and fiber.state != fiber.previous_state:
+                    component.component_did_update(fiber.previous_state)
+            except Exception as exc:
+                if first_error is None:
+                    first_error = exc
+
+            # A failed update must not leave the previous effect subscribed.
+            try:
+                component._flush_hook_effects()
+            except Exception as exc:
+                if first_error is None:
+                    first_error = exc
 
         try:
-            if fiber.previous_state is not None and fiber.state != fiber.previous_state:
-                if component is not None:
-                    component.component_did_update(fiber.previous_state)
-
-            if component is not None:
-                component._flush_hook_effects()
+            fiber.previous_state = deepcopy(fiber.state)
         except Exception as exc:
             if first_error is None:
                 first_error = exc
-
-        fiber.previous_state = deepcopy(fiber.state)
-
-    ss.delete(ss.CYCLE_FIBERS)
 
     if first_error is not None:
         raise first_error

@@ -5,20 +5,15 @@ Demonstrates:
 - use_memo with all inputs as deps
 - set_state for batch reset
 """
-import sys
 from pathlib import Path
 
 import numpy as np
 
-PARENT = Path(__file__).resolve().parents[1]
-if str(PARENT) not in sys.path:
-    sys.path.insert(0, str(PARENT))
-
 import st_components as stc
 from st_components.elements import (
-    button, columns, container, divider, line_chart, markdown, slider,
+    button, columns, container, line_chart, slider,
 )
-from examples._source import source_view
+from examples._source import excerpt, project_source
 from shared import DisplayContext
 from components import Section, StatsRow
 
@@ -93,7 +88,30 @@ class RegressionPlayground(stc.Component):
                 "fit": computed["y_fit"],
             }, height=display.chart_height),
             button(key="reset", on_click=self.reset)("Reset to defaults"),
-            source_view(__file__),
+            excerpt(
+                "memo_code",
+                "The fit depends on both local sliders and the shared seed and sample count.",
+                """
+                settings = stc.get_shared_state("settings")
+                computed = stc.use_memo(
+                    lambda: _compute_regression(
+                        self.state.true_slope, self.state.noise,
+                        settings.seed, settings.n_samples,
+                    ),
+                    deps=[self.state.true_slope, self.state.noise,
+                          settings.seed, settings.n_samples],
+                )
+                """,
+            ),
+            excerpt(
+                "reset_code",
+                "Reset both sliders together. The shared sidebar settings stay unchanged.",
+                RegressionPlayground.reset,
+                'button(key="reset", on_click=self.reset)("Reset to defaults")',
+            ),
+            project_source(
+                Path(__file__).resolve().parents[1], "views/regression_page.py", "app.py", "shared.py", "components.py",
+            ),
         )
 
 

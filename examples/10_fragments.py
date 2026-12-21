@@ -2,7 +2,7 @@
 10 - Fragments
 
 Shows the fragment element for grouping and scoped re-rendering.
-Introduces: fragment, scoped, run_every, nested fragments.
+Covers grouping, scoped reruns, timers, nesting and parallel execution.
 """
 import datetime
 
@@ -11,7 +11,7 @@ from st_components.elements import (
     button, caption, code, columns, container, divider, fragment, markdown, metric,
 )
 
-from examples._source import source_view
+from examples._source import excerpt, source_view
 
 
 # ── Reusable counter that tracks its own render count ────────────────────────
@@ -140,7 +140,6 @@ class RunEveryDemo(stc.Component):
 
 class NestedDemo(stc.Component):
     def render(self):
-        now = datetime.datetime.now().strftime("%H:%M:%S.%f")[:-4]
         return container(key="panel", border=True)(
             markdown(key="h")("### 4. Nested fragments"),
             caption(key="desc")(
@@ -155,7 +154,7 @@ class NestedDemo(stc.Component):
                     fragment(key="inner", scoped=True, run_every="1s")(
                         container(key="inner_box", border=True)(
                             caption(key="lbl")("Inner scoped fragment (1s):"),
-                            metric(key="time", label="Nested clock", value=now),
+                            LiveClock(key="clock"),
                         ),
                     ),
                 ),
@@ -184,6 +183,7 @@ class FragmentDemo(stc.Component):
                 "|---|---|---|\n"
                 "| Transparent | `scoped=False` (default) | Groups children, no wrapper — like React Fragment |\n"
                 "| Scoped | `scoped=True` | Only this subtree re-runs on interaction |\n"
+                "| Parallel | `parallel=True` | Independent branches can overlap during a full render |\n"
                 "| Auto-refresh | `scoped=True, run_every=...` | Subtree refreshes on a timer |\n\n"
                 "Scoped fragments **nest** — each boundary is independent. "
                 "This gives you **fine-grained re-render control** just by placing "
@@ -197,6 +197,27 @@ class FragmentDemo(stc.Component):
             RunEveryDemo(key="run_every"),
             divider(key="d4"),
             NestedDemo(key="nested"),
+            divider(key="d5"),
+            markdown(key="parallel_heading")("### 5. Parallel fragments"),
+            caption(key="parallel_note")(
+                "Each branch owns its counter. A full rerun can render both at once. "
+                "Click +1 to rerun a single branch."
+            ),
+            columns(key="parallel_columns")(
+                fragment(key="left", parallel=True)(RenderCounter(key="counter", label="Left")),
+                fragment(key="right", parallel=True)(RenderCounter(key="counter", label="Right")),
+            ),
+            excerpt(
+                "parallel_code",
+                "The two fragments are siblings. Each wraps its own counter and opts into parallel "
+                "execution.",
+                """
+                columns(key="parallel_columns")(
+                    fragment(key="left", parallel=True)(RenderCounter(key="counter", label="Left")),
+                    fragment(key="right", parallel=True)(RenderCounter(key="counter", label="Right")),
+                )
+                """,
+            ),
             source_view(__file__),
         )
 

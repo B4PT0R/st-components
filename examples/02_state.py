@@ -9,7 +9,7 @@ from st_components.elements import (
     button, columns, container, divider, json, markdown, metric,
 )
 
-from examples._source import source_view
+from examples._source import excerpt, source_view
 
 
 # ---------------------------------------------------------------------------
@@ -81,7 +81,7 @@ class StateDemo(stc.Component):
                 "It persists across Streamlit reruns automatically.\n\n"
                 "**What to try:**\n"
                 "- Click the buttons — state updates are reflected instantly.\n"
-                "- Reload the page — state survives because it lives in the fiber, not the Python instance."
+                "- Trigger a rerun in the same session — each counter keeps its value."
             ),
             divider(key="d1"),
             markdown(key="h1")("### Basic typed state"),
@@ -94,6 +94,14 @@ class StateDemo(stc.Component):
                 StepCounter(key="by_5", label="Step = 5", step=5),
                 StepCounter(key="by_10", label="Step = 10", step=10),
             ),
+            excerpt(
+                "step_code",
+                "`step` comes from the parent. Only `count` changes when you click a button.",
+                StepCounter.StepCounterState,
+                StepCounter.increment,
+                StepCounter.reset,
+                'StepCounter(key="by_5", label="Step = 5", step=5)',
+            ),
             divider(key="d2"),
             markdown(key="h2")("### Multi-field state"),
             markdown(key="desc2")(
@@ -101,11 +109,28 @@ class StateDemo(stc.Component):
                 "Here `done` and `skipped` are two independent counters that derive a `total`."
             ),
             TaskTracker(key="tracker"),
+            excerpt(
+                "tracker_code",
+                "Each action updates one field. Compute the total in `render` so it always reflects "
+                "both fields.",
+                TaskTracker.TaskTrackerState,
+                TaskTracker.do_task,
+                TaskTracker.skip_task,
+                """
+                # In render()
+                total = self.state.done + self.state.skipped
+                """,
+            ),
             divider(key="d3"),
             markdown(key="h3")("### Fiber snapshot"),
             markdown(key="desc3")(
                 "The JSON below shows the raw fibers — the internal data structure "
                 "that keeps your component state alive across reruns."
+            ),
+            excerpt(
+                "snapshot_code",
+                "Expand the snapshot and look for the `by_5` counter after clicking **+5**.",
+                'json(key="fibers", expanded=False)(stc.fibers())',
             ),
             json(key="fibers", expanded=False)(stc.fibers()),
             source_view(__file__),

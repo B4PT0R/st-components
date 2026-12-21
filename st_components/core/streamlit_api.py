@@ -64,7 +64,7 @@ class UserInfo(modict):
     Available when the app runs on Streamlit Cloud with auth enabled.
     All fields are ``None`` when running locally or without auth.
     """
-    _config = modict.config(require_all="never")
+    _config = modict.config(default_required="never")
 
     email: str | None = None
     name: str | None = None
@@ -172,7 +172,7 @@ class RequestContext(modict):
         ctx.headers.Host            # "myapp.streamlit.app"
         ctx.cookies.session_id      # "abc123"
     """
-    _config = modict.config(require_all="never")
+    _config = modict.config(default_required="never")
 
     headers: dict = modict.factory(dict)
     cookies: dict = modict.factory(dict)

@@ -4,6 +4,44 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project uses SemVer.
 
+## [Unreleased]
+
+## [0.6.0] - 2026-12-21
+
+### Fixed
+
+- Continue effect cleanup and updates after a lifecycle callback fails, then propagate the first error.
+- Keep the gallery selector in sync with all public elements, including `column` and `tab`. Explain how to install missing chart dependencies.
+- Keep file-backed example pages inside their shared layout when switching pages in Streamlit AppTest.
+- Reconstruct data editor edits during callbacks, including deleted rows. Reuse Streamlit's result during rendering.
+- Resolve navigated refs against live nodes and handle positional defaults for array-like options.
+- Validate URL updates before writing and surface failures. Allow multiple children under a root provider.
+- Validate hook counts in both directions. Discard pending effects and previous-value updates when a component render fails.
+- Retry failed effects, run sibling effects independently, and clean up hooks on explicit unmount.
+- Restore parent props and children after resetting overrides on reused instances and scoped reruns.
+- Allow unused function components and their script namespaces to be garbage collected.
+- Restore parent providers on fragment reruns and limit lifecycle cleanup to the affected subtree.
+- Isolate render stacks per execution and resolve fibers from the active session, including callbacks before a full rerun.
+
+### Added
+
+- Focused snippets alongside interactive examples, with full source available by file.
+- Support `fragment(parallel=True)` with scoped reruns and coordinated cleanup.
+- Native grid, bottom, skeleton, pagination, Mermaid and ECharts elements.
+- Streamlit 1.68 widget options, including persistence, validation and rerun modes.
+
+### Removed
+
+- The obsolete `bokeh_chart` wrapper and demo. Third-party integrations can use custom elements.
+
+### Changed
+
+- Skip empty render results without shifting sibling keys. Schedule delayed reruns using a monotonic clock.
+- Identify nodes by path and type. Changing the type at a path remounts the entire subtree and resets its widget values.
+- Require Python 3.11+ and Streamlit >=1.68,<2.
+- Use `width` instead of `image(use_column_width=...)`. Pass an explicit Matplotlib figure to `pyplot` as a prop or child. Plotly and Vega-Lite now accept explicit options only.
+- Require modict 0.5.x and use `default_required` in place of `require_all`.
+
 ## [0.5.1] - 2026-06-03
 
 ### Fixed

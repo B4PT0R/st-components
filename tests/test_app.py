@@ -156,7 +156,7 @@ def test_theme_editor_render_reruns_app_when_local_theme_differs():
 
     editor.render()
 
-    _mock_st.rerun._original.assert_called_once_with()
+    _mock_st.rerun.assert_called_once_with()
 
 
 def test_theme_editor_button_opens_and_closes_dialog():
