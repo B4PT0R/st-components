@@ -285,7 +285,22 @@ def check_forms_dialogs():
     assert json.loads(app.json[0].value) == {"title": "Edited", "notes": "Notes"}
 
 
+def check_review_queue():
+    path = Path(__file__).resolve().parents[1] / "examples/19_review_queue.py"
+    app = AppTest.from_file(str(path)).run()
+    app.text_input[0].set_value("Reviewed").run()
+    app.button[1].click().run()
+    for _ in range(3):
+        app.button[0].click().run()
+        assert not app.exception
+        assert [field.value for field in app.text_input] == ["", "Reviewed"]
+        assert [button.label for button in app.button[1:3]] == ["Approve", "Reopen"]
+        app.button[0].click().run()
+        assert [field.value for field in app.text_input] == ["Reviewed", ""]
+
+
 if __name__ == "__main__":
+    check_review_queue()
     check_forms_dialogs()
     check_url_update()
     check_editor_edits()

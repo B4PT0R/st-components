@@ -20,7 +20,7 @@ def test_examples_runner_resolves_known_example():
 def test_examples_runner_lists_expected_examples():
     names = available_examples()
     assert {name[:2] for name in names if name[:2].isdigit()} == {
-        f"{i:02}" for i in range(1, 19)
+        f"{i:02}" for i in range(1, 20)
     }
     for name in names:
         assert resolve_example_path(name).is_file()

@@ -32,6 +32,8 @@ App(
 
 Save this as `app.py` and run `streamlit run app.py`. Click **Tea** twice. Only its count changes. The [examples](#examples) walk through the same pattern with forms, charts and multipage apps.
 
+**One-minute demo:** Run `python -m st_components.examples 19_review_queue`. Add a note to the report, approve it and reverse the order. The note (widget value) and approval (component state) follow the report. Open the source to see how both cards reuse the same local keys.
+
 ## Table of Contents
 
 - [Installation](#installation)
@@ -730,6 +732,7 @@ python -m st_components.examples --list
 | 16 | `16_multipage` | Router, Page, chrome wrapper, shared state, file-backed pages |
 | 17 | `17_full_data_app` | Multipage data-science app — all features combined |
 | 18 | `18_forms_dialogs` | Submit a form, review edits in a dialog, save or cancel |
+| 19 | `19_review_queue` | Reorder independent editors without losing notes or approvals |
 
 You can also run files directly: `streamlit run examples/01_hello.py`.
 

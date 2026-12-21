@@ -24,6 +24,7 @@ EXAMPLE_MODULES = {
     "16_multipage": "examples.16_multipage.app",
     "17_full_data_app": "examples.17_full_data_app.app",
     "18_forms_dialogs": "examples.18_forms_dialogs",
+    "19_review_queue": "examples.19_review_queue",
     # Legacy aliases
     "basic": "examples.01_hello",
     "styles": "examples.05_styles",
