@@ -14,12 +14,13 @@ Internal:
 """
 import inspect
 
-from modict import MISSING
+from modict import MISSING, Path
 
 from . import _session as ss
 from .context import CallbackState, ctx, get_element_path, get_rendering_component, set_context
 from .errors import CallbackError, ContextError, FiberNotFoundError, RefError, StateError, StcTypeError, UnresolvedRefError
 from .models import ElementFiber
+from .paths import resolve_key
 from .store import fibers
 
 
@@ -43,6 +44,8 @@ def _resolve_path(path_or_ref=None, *, expected_kind=None, fn_name="operation"):
             )
         return path_or_ref.path
 
+    if isinstance(path_or_ref, Path) or path_or_ref.startswith("$"):
+        return resolve_key(path_or_ref)
     return path_or_ref
 
 
@@ -57,7 +60,7 @@ def widget_key(path=None):
     Uses the current element context if *path* is not provided.
     The key includes a revision suffix after ``reset_element()`` calls.
     """
-    element_path = path or get_element_path()
+    element_path = _resolve_path(path, expected_kind="element", fn_name="widget_key")
     if element_path is None:
         raise ContextError(
             "widget_key() requires an element path or an active element/widget callback context. "

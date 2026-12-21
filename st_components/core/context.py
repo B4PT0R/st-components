@@ -22,7 +22,9 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import wraps
 
-from modict import modict
+from modict import Path, modict
+
+from .paths import fiber_key
 
 
 # ── Data models ──────────────────────────────────────────────────────────────
@@ -206,7 +208,7 @@ def get_context() -> CurrentContext:
     callback = snap.get("callback")
     snap["key_stack"] = key_stack
     snap["element_path"] = (
-        ".".join(key_stack) if key_stack
+        fiber_key(Path(key_stack)) if key_stack
         else (callback.element_path if isinstance(callback, CallbackState) else None)
     )
     return CurrentContext(snap)
@@ -245,17 +247,17 @@ def get_rendering_component():
 
 
 def get_element_path():
-    """Return the dotted element path from the key stack, or from the callback context."""
+    """Return the element path from the key stack, or from the callback context."""
     stack = ctx.stack("key")
     if stack:
-        return ".".join(stack)
+        return fiber_key(Path(stack))
     cb = ctx.current("callback")
     return cb.element_path if isinstance(cb, CallbackState) else None
 
 
 def KEY(key):
-    """Build the full dotted fiber path by appending *key* to the current stack."""
-    return ".".join([*ctx.stack("key"), key])
+    """Build the full fiber path by appending *key* to the current stack."""
+    return fiber_key(Path((*ctx.stack("key"), key)))
 
 
 def reset_context_runtime():

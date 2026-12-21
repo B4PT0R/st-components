@@ -285,6 +285,21 @@ def check_forms_dialogs():
     assert json.loads(app.json[0].value) == {"title": "Edited", "notes": "Notes"}
 
 
+def check_literal_widget_keys():
+    app = AppTest.from_string("""
+from st_components import App
+from st_components.elements import container, text_input
+App(container(key="été")(
+    text_input(key="a.b")("Literal"),
+    container(key="a")(text_input(key="b")("Nested")),
+)).render()
+""").run()
+    app.text_input[0].set_value("one").run()
+    app.text_input[1].set_value("two").run()
+    assert not app.exception
+    assert [field.value for field in app.text_input] == ["one", "two"]
+
+
 def check_review_queue():
     path = Path(__file__).resolve().parents[1] / "examples/19_review_queue.py"
     app = AppTest.from_file(str(path)).run()
@@ -300,6 +315,7 @@ def check_review_queue():
 
 
 if __name__ == "__main__":
+    check_literal_widget_keys()
     check_review_queue()
     check_forms_dialogs()
     check_url_update()

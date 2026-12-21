@@ -8,7 +8,7 @@ The format is based on Keep a Changelog, and this project uses SemVer.
 
 ### Breaking
 
-- Empty and dotted keys, duplicate render paths and identity overrides (`key`, `ref`) now raise errors. Use `get_ref("panel.name")` for dotted paths.
+- Keys are literal; use `modict.Path` or JSONPath strings for navigation (`$` = App). Special names now use bracket quoting in storage keys, so existing widget state for those names may reset. Requires modict 0.5.1+. Empty keys, duplicate paths and identity overrides still raise errors.
 
 - `Ref.state` is a property. Replace `ref.state()` with `ref.state` for both explicit and navigated refs.
 

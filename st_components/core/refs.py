@@ -6,18 +6,13 @@ A Ref points to a node (Component or Element) by its fiber path.  It supports:
 - Overriding props/children from callbacks: ``ref(color="blue")("new child")``
 - Resetting: ``ref.reset()``, ``ref.reset_widget()``
 """
+from modict import Path
+
+from .paths import fiber_key, validate_key
 from .access import get_state, reset_element
-from .errors import RefError, StcTypeError, StcValueError, UnresolvedRefError
+from .errors import RefError, StcTypeError, UnresolvedRefError
 from .models import ElementFiber
 from .store import fibers
-
-
-def validate_key(key):
-    if not isinstance(key, str) or not key or "." in key:
-        raise StcValueError(
-            f"Invalid key {key!r}: use a non-empty string without dots. "
-            "For nested paths use get_ref('panel.field') or ref['panel']['field']."
-        )
 
 
 class Ref:
@@ -67,7 +62,7 @@ class Ref:
         """
         path = self._require_path()
         validate_key(key)
-        return Ref._from_path(f"{path}.{key}")
+        return Ref._from_path(fiber_key(Path(path).child(key)))
 
     def __getattr__(self, name):
         """Shorthand for ``ref[name]`` — attribute-style navigation.
@@ -127,10 +122,8 @@ class Ref:
     def parent(self):
         """Return a Ref to the parent node, or ``None`` for the root."""
         path = self._require_path()
-        parts = path.split(".")
-        if len(parts) <= 1:
-            return None
-        return Ref._from_path(".".join(parts[:-1]))
+        parent = Path(path).parent()
+        return Ref._from_path(fiber_key(parent)) if parent else None
 
     # ── Override ─────────────────────────────────────────────────────────
 

@@ -30,7 +30,8 @@ from .errors import (
 )
 from .context import KEY, ctx, set_context
 from .models import ElementFiber, ElementState, Fiber, HookSlot, Props, State
-from .refs import bind_ref, validate_key
+from .paths import resolve_key, validate_key
+from .refs import Ref, bind_ref
 from .store import (
     fibers, mount_fiber, reconcile_node, register_component, track_rendered_fiber, unmount_fiber, unregister_component,
 )
@@ -296,21 +297,11 @@ class Component:
             self.ref.panel.results.reset()
             self.ref.parent                   # Ref to parent component
         """
-        from .refs import Ref
         return Ref._from_path(self._fiber_key)
 
     def get_ref(self, path):
-        """Return a :class:`Ref` to a child node by relative path.
-
-        *path* is **relative to this component's fiber**::
-
-            self.get_ref("panel.results")("new children")
-            self.get_ref("panel.results").reset()
-        """
-        ref = self.ref
-        for segment in path.split("."):
-            ref = ref[segment]
-        return ref
+        """Resolve a relative expression or an App-rooted JSONPath/Path."""
+        return Ref._from_path(resolve_key(path, relative_to=self.ref._require_path()))
 
     @property
     def parent(self):
@@ -320,7 +311,6 @@ class Component:
     @property
     def root(self):
         """Ref to the root App node — equivalent to ``get_app()`` as a Ref."""
-        from .refs import Ref
         return Ref._from_path("app")
 
     def sync_state(self, state_key):

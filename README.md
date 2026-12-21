@@ -72,7 +72,7 @@ Requires Python 3.11+ and Streamlit 1.68 or later in the 1.x series.
 pip install st-components
 ```
 
-Streamlit runs the app. [modict](https://github.com/B4PT0R/modict) 0.5.x provides typed fields, defaults and attribute access for models such as `State` and `Props`.
+Streamlit runs the app. [modict](https://github.com/B4PT0R/modict) 0.5.1+ (below 0.6) provides JSONPath navigation, typed fields, defaults and attribute access for models such as `State` and `Props`.
 
 
 **Migrating from 0.6:** Remove the parentheses from `ref.state()` calls. For example, read `self.editor.title.state.output` in a submit callback. The property returns the live state, not a copy.
@@ -140,7 +140,9 @@ Any Component tree must recursively resolve into a tree of pure Elements.
 
 ### Keys
 
-A key is one non-empty string without dots. Use `self.get_ref("panel.name")` or `self["panel"]["name"]` for a path. A path can render only once per cycle; use stable item IDs instead of positions when sorting. Set `key` and `ref` on the parent, not via overrides.
+Keys are non-empty **literal strings**. `self["a.b"]` selects one child; `self.a.b` selects two levels. `self.get_ref("a.b")` is relative, while `self.get_ref("$.a.b")` starts at the App. Use `self.get_ref("['a.b']")` for a literal dotted name.
+
+A path can render only once per cycle; use stable item IDs instead of positions when sorting. Set `key` and `ref` on the parent, not via overrides.
 
 Keys identify a component among its siblings.
 

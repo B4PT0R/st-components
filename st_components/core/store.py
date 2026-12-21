@@ -18,6 +18,8 @@ from contextvars import ContextVar
 from copy import deepcopy
 from threading import Event, Lock
 
+from modict import Path
+
 from . import _session as ss
 from .errors import RenderError, SharedStateError, StcTypeError
 from .models import ElementFiber, Fibers, SharedStates, State
@@ -159,8 +161,9 @@ def mark_subtree_keep_alive(prefix):
             entries = list(tree.items())
     else:
         entries = tree.items()
+    parent = Path(prefix)
     for key, fiber in entries:
-        if key == prefix or key.startswith(prefix + "."):
+        if Path(key).starts_with(parent):
             fiber.keep_alive = True
 
 
@@ -194,9 +197,9 @@ def fragment_render_cycle(path):
     if _cycle.get() is not None:
         yield
         return
-    prefix = path + "."
+    prefix = Path(path)
     for key, fiber in fibers().items():
-        if key.startswith(prefix):
+        if prefix.is_ancestor_of(Path(key), strict=True):
             fiber.keep_alive = False
     _cycle.set(_RenderCycle())
     try:
@@ -262,10 +265,10 @@ def reconcile_node(path, node_type):
     else:
         with cycle.lock:
             keys = list(tree)
-    prefix = path + "."
-    subtree = [key for key in keys if key == path or key.startswith(prefix)]
+    prefix = Path(path)
+    subtree = [key for key in keys if Path(key).starts_with(prefix)]
     first_error = None
-    for key in sorted(subtree, key=lambda k: k.count("."), reverse=True):
+    for key in sorted(subtree, key=lambda k: len(Path(k)), reverse=True):
         fiber = tree.get(key)
         if fiber is None:
             continue
@@ -288,7 +291,10 @@ def _unmount_stale_fibers(rendered_fibers, prefix):
     The first error is re-raised after all fibers have been processed.
     """
     all_fibers = fibers()
-    stale_keys = [k for k in all_fibers if k.startswith(prefix) and k not in rendered_fibers]
+    stale_keys = [
+        k for k in all_fibers if k not in rendered_fibers
+        and (prefix is None or prefix.is_ancestor_of(Path(k), strict=True))
+    ]
     first_error = None
     for fiber_key in stale_keys:
         fiber = all_fibers.get(fiber_key)
@@ -303,7 +309,7 @@ def _unmount_stale_fibers(rendered_fibers, prefix):
         raise first_error
 
 
-def end_render_cycle(*, prefix=""):
+def end_render_cycle(*, prefix=None):
     """Finalize a render cycle: unmount stale fibers, run lifecycle hooks, flush effects.
 
     Robust: each phase completes fully even if individual callbacks raise.

@@ -325,6 +325,19 @@ self["page"]["results"]  # same via __getitem__
 
 Navigation is lazy: `hasattr` cannot tell whether a child exists. Check `ref.state is not None` for a resolved path. Use brackets for names that collide with Ref members, e.g. `ref["state"]`.
 
+`get_ref` accepts a relative string, an absolute JSONPath (`$` is the App), or a `modict.Path` (always absolute). Only single-target paths with non-empty string keys are supported. Use brackets for literal keys, including numeric strings.
+
+```python
+from modict import Path
+
+self["report.pdf"]                    # one child
+self.get_ref("['report.pdf']")        # same child
+self.get_ref("report.pdf")            # two levels
+self.get_ref(Path("$.archive['report.pdf']"))  # from the App
+```
+
+`ref.path` remains a storage string such as `app.archive['report.pdf']`. Pass it directly to `get_state`, or use an absolute expression like `$.archive['report.pdf']`. Do not repeat `app` after `$`.
+
 **Ref properties and methods:**
 
 | Member | Description |

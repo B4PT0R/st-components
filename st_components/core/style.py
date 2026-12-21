@@ -56,6 +56,8 @@ def style_scope_key(element_path):
     underscores so the resulting class name is plain alphanumeric and can
     be used as ``.st-key-<scope>`` directly.
     """
+    if "[" in element_path or "__" in element_path or not element_path.isascii():
+        return "stcstyle__-" + element_path.encode().hex()
     return "stcstyle__" + element_path.replace(".", "__")
 
 

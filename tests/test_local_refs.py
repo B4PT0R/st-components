@@ -253,7 +253,7 @@ def test_columns_explicit_column_children():
     assert writes == ["filter content", "data content"]
 
 
-@pytest.mark.parametrize('bad', ['', 'panel.name'])
+@pytest.mark.parametrize('bad', [''])
 def test_keys_are_single_path_segments(bad):
     with pytest.raises(ValueError, match='Invalid key'):
         container(key=bad)
@@ -276,3 +276,53 @@ def test_ref_cannot_rewrite_identity():
     with pytest.raises(RefError, match='app.panel'):
         root.ref(key='changed')
     assert root.fiber.overrides is None
+
+
+def test_literal_and_nested_keys_are_independent_across_reruns():
+    from modict import Path
+    from st_components.core.access import get_state, widget_key
+
+    page = container(key='page')(container(key='a.b'), container(key='a')(container(key='b')))
+    App(page).render()
+    literal, nested = page['a.b'], page.a.b
+    assert literal.path == "app.page['a.b']"
+    assert literal.parent.path == nested.parent.parent.path == page.ref.path
+    assert page.get_ref("['a.b']").state is literal.state is not None
+    assert page.get_ref('a.b').state is nested.state is not None
+    assert literal.state is not nested.state
+    assert page.get_ref('$').path == 'app'
+    absolute = Path("$.page['a.b']")
+    assert page.get_ref(absolute).state is get_state(str(absolute)) is literal.state
+    assert widget_key(absolute) == widget_key(literal) != widget_key(nested)
+    saved = literal.state
+    App(container(key='page')(container(key='a.b'))).render()
+    assert nested.state is None and literal.state is saved
+
+
+@pytest.mark.parametrize('expr', ['a.*', 'a..b', 'a[0]', 'a[', "a['']"])
+def test_ref_requires_one_named_path(expr):
+    page = container(key='page')
+    App(page).render()
+    with pytest.raises(ValueError):
+        page.get_ref(expr)
+
+
+def test_fragment_cleanup_only_owns_structural_descendants():
+    from st_components.core.store import fragment_render_cycle, mark_subtree_keep_alive
+
+    App(container(key='a')(container(key='b.c')), container(key='a.b')).render()
+    mark_subtree_keep_alive('app.a')
+    assert fibers()["app.a['b.c']"].keep_alive
+    assert not fibers()["app['a.b']"].keep_alive
+    with fragment_render_cycle('app.a'):
+        pass
+    assert "app.a['b.c']" not in fibers()
+    assert 'app.a' in fibers() and "app['a.b']" in fibers()
+
+
+@pytest.mark.parametrize('key', ['été', 'where', "x'y", 'a[0]', 'a\\b', '0'])
+def test_special_keys_round_trip(key):
+    page = container(key='page')(container(key=key))
+    App(page).render()
+    assert page[key].state is not None
+    assert page[key].parent.path == page.ref.path
