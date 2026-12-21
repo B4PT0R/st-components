@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project uses SemVer.
 
+## [0.7.1] - 2026-12-21
+
+- Fix example 18: Save updates the original form, Cancel preserves it, and the dialog validates the title. Show live source excerpts for each step.
+
 ## [0.7.0] - 2026-12-21
 
 ### Breaking
