@@ -238,8 +238,6 @@ def test_schema_initializes_defaults_on_reset():
         empty: list = modict.factory(list)
 
     orch = ContextOrchestrator(context_class=MyContext)
-    _session_data["_stc.runtime"] = {}
-    orch._invalidate()
     orch.reset()
 
     assert orch.current("greeting") == "hello"
@@ -256,8 +254,6 @@ def test_schema_dynamic_stacks_still_work():
         known: list = modict.factory(lambda: ["yes"])
 
     orch = ContextOrchestrator(context_class=MinimalContext)
-    _session_data["_stc.runtime"] = {}
-    orch._invalidate()
     orch.reset()
 
     orch.push("unknown_stack", "dynamic")
@@ -273,8 +269,6 @@ def test_schema_reset_restores_defaults():
         mode: list = modict.factory(lambda: ["default"])
 
     orch = ContextOrchestrator(context_class=ModeContext)
-    _session_data["_stc.runtime"] = {}
-    orch._invalidate()
     orch.reset()
 
     orch.push("mode", "custom")
@@ -291,3 +285,37 @@ def test_render_schema_has_callback_default():
     assert isinstance(cb, CallbackState)
     assert cb.element_path is None
     assert cb.widget_key is None
+
+
+def test_copied_context_keeps_its_own_stacks_after_parent_exits():
+    from contextvars import copy_context
+
+    value = {"theme": "light"}
+    with set_context(key="parent", component=value):
+        inherited = copy_context()
+        assert ctx.current("component") is value
+        inherited.run(ctx.push, "key", "child")
+        assert ctx.stack("key") == ["parent"]
+    assert ctx.stack("key") == []
+    assert inherited.run(ctx.stack, "key") == ["parent", "child"]
+    assert inherited.run(ctx.current, "component") is value
+
+
+def test_overlapping_render_stacks_are_independent():
+    from concurrent.futures import ThreadPoolExecutor
+    from contextvars import copy_context
+    from threading import Barrier
+
+    barrier = Barrier(2, timeout=5)
+
+    def render_branch(name):
+        with set_context(key=name):
+            barrier.wait()
+            path = get_element_path()
+            barrier.wait()
+            return path
+
+    with set_context(key="root"), ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(copy_context().run, render_branch, name) for name in ("left", "right")]
+        assert [f.result() for f in futures] == ["root.left", "root.right"]
+        assert get_element_path() == "root"

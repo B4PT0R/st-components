@@ -48,6 +48,10 @@ class MockSessionState:
 
 _mock_st = MagicMock()
 _mock_st.session_state = MockSessionState()
+# Explicit attributes let monkeypatch restore them after replacing a whole mock.
+_mock_st.query_params = MagicMock()
+_mock_st.rerun = MagicMock()
+_mock_st.data_editor = MagicMock()
 
 
 def fake_ctx(key):

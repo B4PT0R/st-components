@@ -13,7 +13,7 @@ from st_components.elements import (
     number_input, selectbox, sidebar, slider, text_area, text_input, toggle,
 )
 
-from examples._source import source_view
+from examples._source import excerpt, source_view
 
 
 class DummySidebar(stc.Component):
@@ -102,6 +102,21 @@ class ThemingDemo(stc.Component):
                 ),
             ),
             divider(key="d"),
+            excerpt(
+                "editor_code",
+                "Add the built-in editors to a row. Each button opens its own dialog.",
+                'from st_components.builtins import CSSEditorButton, ThemeEditorButton',
+                """
+                columns(key="editor_buttons", gap="small")(
+                    ThemeEditorButton(key="theme_btn", type="primary", title="Theme Editor")(
+                        "Open theme editor"
+                    ),
+                    CSSEditorButton(key="css_btn", icon=":material/code:")(
+                        "Open CSS editor"
+                    ),
+                )
+                """,
+            ),
             DummyCard(key="card"),
             source_view(__file__),
         )

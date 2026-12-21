@@ -13,10 +13,10 @@ import st_components as stc
 from st_components.core.rerun import rerun, wait
 from st_components.elements import (
     button, caption, code, columns, container, divider, fragment,
-    markdown, metric, slider, toast,
+    markdown, metric, toast,
 )
 
-from examples._source import source_view
+from examples._source import excerpt, source_view
 
 
 # ── Counter with render tracking ─────────────────────────────────────────────
@@ -252,6 +252,18 @@ class ScopedRerunDemo(stc.Component):
             IndependentDemo(key="independent"),
             divider(key="d4"),
             NestedRerunDemo(key="nested"),
+            excerpt(
+                "nested_code",
+                "The inner timer reruns `Clock.render` every second. Read the time there so the outer "
+                "counter can stay idle.",
+                """
+                fragment(key="outer", scoped=True)(
+                    RenderCounter(key="counter", label="Outer"),
+                    fragment(key="inner", scoped=True, run_every="1s")(Clock(key="clock")),
+                )
+                """,
+                Clock.render,
+            ),
             source_view(__file__),
         )
 

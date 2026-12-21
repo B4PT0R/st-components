@@ -658,7 +658,7 @@ def test_fragment_scoped_wraps_in_st_fragment():
     fragment_wrappers = []
     seen_keys = []
 
-    def fake_fragment(func=None, *, run_every=None):
+    def fake_fragment(func=None, *, key=None, run_every=None, parallel=False):
         def decorator(inner):
             def wrapped(*args, **kwargs):
                 fragment_calls.append(run_every)
@@ -687,7 +687,7 @@ def test_fragment_scoped_wraps_in_st_fragment():
     render(Profile(key="profile"))
     ctx.replace("key", [])
 
-    # st.fragment was called with run_every during the first render
+    assert _mock_st.fragment.call_args.kwargs["key"] == "app.profile.frag"
     assert fragment_calls == ["10s"], f"unexpected fragment calls: {fragment_calls}"
     assert seen_keys == ["app.profile.frag.name.raw"], f"got keys: {seen_keys}"
 
@@ -701,7 +701,7 @@ def test_fragment_scoped_without_run_every():
     """fragment(scoped=True) without run_every uses None."""
     fragment_calls = []
 
-    def fake_fragment(func=None, *, run_every=None):
+    def fake_fragment(func=None, *, key=None, run_every=None, parallel=False):
         def decorator(inner):
             def wrapped(*args, **kwargs):
                 fragment_calls.append(run_every)
@@ -723,3 +723,59 @@ def test_fragment_scoped_without_run_every():
     ctx.replace("key", [])
 
     assert fragment_calls == [None]
+
+
+def test_scoped_rerun_restores_provider_and_only_reconciles_its_own_children(monkeypatch):
+    from st_components.core.context import context_value_scope
+    from st_components.elements import fragment
+
+    scopes = {}
+    events = []
+    theme = create_context(ContextData(mode="default"))
+    show = True
+
+    def fake_fragment(*, key, **options):
+        def decorate(fn):
+            scopes[key] = fn
+            return fn
+        return decorate
+
+    monkeypatch.setattr(_mock_st.fragment, "side_effect", fake_fragment)
+
+    class Leaf(Component):
+        def component_did_unmount(self):
+            events.append(("unmount", self._fiber_key))
+
+        def render(self):
+            mode = use_context(theme).mode
+            use_effect(lambda: events.append(("effect", mode)))
+
+    class Branch(Component):
+        def render(self):
+            mode = use_context(theme).mode
+            use_effect(lambda: events.append(("branch", mode)))
+            if show:
+                return Leaf(key="leaf")
+
+    class Root(Component):
+        def render(self):
+            return (
+                fragment(key="part", scoped=True)(Branch(key="branch")),
+                Leaf(key="part2"),
+            )
+
+    # The provider lives outside the fragment and exits after the full render.
+    class Provider(Component):
+        def render(self):
+            return theme.Provider(key="theme", data={"mode": "dark"})(Root(key="root"))
+
+    App(Provider(key="provider")).render()
+    assert ("branch", "dark") in events
+    path, rerender = next(iter(scopes.items()))
+    events.clear()
+    show = False
+    with context_value_scope(theme, ContextData(mode="other")):
+        rerender()
+    assert events == [("unmount", path + ".branch.leaf"), ("branch", "dark")]
+    assert path + "2" in fibers()
+    assert path + ".branch.leaf" not in fibers()

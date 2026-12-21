@@ -6,20 +6,15 @@ Demonstrates:
 - Shared state as computation input (seed, n_samples from sidebar)
 - Separation of computation from rendering
 """
-import sys
 from pathlib import Path
 
 import numpy as np
 
-PARENT = Path(__file__).resolve().parents[1]
-if str(PARENT) not in sys.path:
-    sys.path.insert(0, str(PARENT))
-
 import st_components as stc
 from st_components.elements import (
-    caption, columns, container, divider, line_chart, markdown, slider,
+    columns, container, line_chart, slider,
 )
-from examples._source import source_view
+from examples._source import excerpt, project_source
 from shared import DisplayContext
 from components import Section, StatsRow
 
@@ -90,7 +85,31 @@ class SignalExplorer(stc.Component):
                 "noisy": computed["signal"],
                 "smoothed": computed["smooth"],
             }, height=display.chart_height),
-            source_view(__file__),
+            excerpt(
+                "memo_code",
+                "Change frequency, noise, seed or sample size to regenerate the signal.",
+                """
+                settings = stc.get_shared_state("settings")
+                computed = stc.use_memo(
+                    lambda: _compute_signal(
+                        self.state.freq, self.state.noise,
+                        settings.seed, settings.n_samples,
+                    ),
+                    deps=[self.state.freq, self.state.noise, settings.seed, settings.n_samples],
+                )
+                """,
+            ),
+            excerpt(
+                "slider_code",
+                "The frequency slider reads and writes the same field on this page.",
+                """
+                slider(key="freq", min_value=0.5, max_value=8.0, step=0.5,
+                       value=self.state.freq, on_change=self.sync_state("freq"))("Base frequency")
+                """,
+            ),
+            project_source(
+                Path(__file__).resolve().parents[1], "views/signal_page.py", "app.py", "shared.py", "components.py",
+            ),
         )
 
 

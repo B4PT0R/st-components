@@ -11,7 +11,7 @@ from st_components.elements import (
     button, caption, columns, container, divider, markdown, metric,
 )
 
-from examples._source import source_view
+from examples._source import excerpt, source_view
 
 
 class CounterBox(stc.Component):
@@ -140,10 +140,57 @@ class FlowDemo(stc.Component):
                 "then come back — the value is still there."
             ),
             divider(key="d"),
+            excerpt(
+                "counter_code",
+                "Every branch uses this same `CounterBox`. Its local count lets you see which "
+                "instances survive a switch.",
+                CounterBox,
+            ),
             ConditionalDemo(key="conditional"),
+            excerpt(
+                "cond_code",
+                "The first child appears when `show_primary` is true. The second is the fallback.",
+                """
+                Conditional(key="cond", condition=self.state.show_primary)(
+                    CounterBox(key="primary", label="Primary"),
+                    CounterBox(key="fallback", label="Fallback"),
+                )
+                """,
+            ),
             KeepAliveDemo(key="keepalive"),
+            excerpt(
+                "alive_code",
+                "Set `active` to false to hide this one counter while keeping its state.",
+                """
+                KeepAlive(key="ka", active=self.state.active)(
+                    CounterBox(key="child", label="Cached counter"),
+                )
+                """,
+            ),
             CaseDemo(key="case"),
+            excerpt(
+                "case_code",
+                "The buttons set `index` to 0, 1 or 2 in the same order as the labels.",
+                """
+                labels = ["Alpha", "Beta", "Gamma"]
+                Case(key="case", case=self.state.index)(
+                    *[CounterBox(key=f"panel_{i}", label=label) for i, label in enumerate(labels)]
+                )
+                """,
+            ),
             SwitchDemo(key="switch"),
+            excerpt(
+                "switch_code",
+                "Select **error** to reach `Default`. Only **loading** and **ready** have explicit "
+                "matches.",
+                """
+                Switch(key="switch", value=self.state.status)(
+                    Match(key="loading", when="loading")(CounterBox(key="p", label="Loading...")),
+                    Match(key="ready", when="ready")(CounterBox(key="p", label="Ready")),
+                    Default(key="default")(CounterBox(key="p", label="Unknown status")),
+                )
+                """,
+            ),
             source_view(__file__),
         )
 

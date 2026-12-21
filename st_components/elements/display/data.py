@@ -4,8 +4,8 @@ import streamlit as st
 
 from ...core import Element, Ref
 from ...core.access import callback, widget_key
-from ..prop_types import DataSelectionMode, DeltaArrow, Height, LabelVisibility, Width
 from ..factory import widget_child
+from ..prop_types import DataSelectionMode, DeltaArrow, Height, LabelVisibility, Width
 
 
 class dataframe(Element):
@@ -29,8 +29,28 @@ class dataframe(Element):
         selection_default: Any | None = None,
         row_height: int | None = None,
         placeholder: str | None = None,
+        lazy: bool | None = None,
+        alt: str | None = None,
     ):
-        Element.__init__(self, key=key, ref=ref, data=data, width=width, height=height, use_container_width=use_container_width, hide_index=hide_index, column_order=column_order, column_config=column_config, on_select=on_select, selection_mode=selection_mode, selection_default=selection_default, row_height=row_height, placeholder=placeholder)
+        Element.__init__(
+            self,
+            key=key,
+            ref=ref,
+            data=data,
+            width=width,
+            height=height,
+            use_container_width=use_container_width,
+            hide_index=hide_index,
+            column_order=column_order,
+            column_config=column_config,
+            on_select=on_select,
+            selection_mode=selection_mode,
+            selection_default=selection_default,
+            row_height=row_height,
+            placeholder=placeholder,
+            lazy=lazy,
+            alt=alt,
+        )
 
     def render(self):
         on_select = self.props.get("on_select", "ignore")
@@ -57,8 +77,20 @@ class table(Element):
         height: Height = "content",
         hide_index: bool | None = None,
         hide_header: bool | None = None,
+        alt: str | None = None,
     ):
-        Element.__init__(self, key=key, ref=ref, data=data, border=border, width=width, height=height, hide_index=hide_index, hide_header=hide_header)
+        Element.__init__(
+            self,
+            key=key,
+            ref=ref,
+            data=data,
+            border=border,
+            width=width,
+            height=height,
+            hide_index=hide_index,
+            hide_header=hide_header,
+            alt=alt,
+        )
 
     def render(self):
         st.table(widget_child("data"), **self._st_props("data"))
@@ -92,8 +124,28 @@ class metric(Element):
         delta_arrow: DeltaArrow = "auto",
         format: str | None = None,
         delta_description: str | None = None,
+        icon: str | None = None,
     ):
-        Element.__init__(self, key=key, label=label, ref=ref, value=value, delta=delta, delta_color=delta_color, help=help, label_visibility=label_visibility, border=border, width=width, height=height, chart_data=chart_data, chart_type=chart_type, delta_arrow=delta_arrow, format=format, delta_description=delta_description)
+        Element.__init__(
+            self,
+            key=key,
+            label=label,
+            ref=ref,
+            value=value,
+            delta=delta,
+            delta_color=delta_color,
+            help=help,
+            label_visibility=label_visibility,
+            border=border,
+            width=width,
+            height=height,
+            chart_data=chart_data,
+            chart_type=chart_type,
+            delta_arrow=delta_arrow,
+            format=format,
+            delta_description=delta_description,
+            icon=icon,
+        )
 
     def render(self):
         st.metric(widget_child("label", ""), **self._st_props("label"))

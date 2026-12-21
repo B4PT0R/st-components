@@ -20,10 +20,7 @@ APP_CONFIG = "_stc.app.config"
 APP_COLOR_MODE = "_stc.app.color_mode"
 
 CURRENT_APP = "_stc.app.instance"
-
-# Transient (reset each render cycle):
-RUNTIME = "_stc.runtime"
-CYCLE_FIBERS = "_stc.cycle.fibers"
+COMPONENTS = "_stc.components"
 
 
 # ── Accessors ────────────────────────────────────────────────────────────────

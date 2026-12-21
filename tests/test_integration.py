@@ -318,13 +318,10 @@ class TestRenderCycleRobustness:
         fibers()["app.r.good"].state["x"] = 1
 
         # Second render — BadChild's update raises, but GoodChild should still fire
-        try:
+        with pytest.raises(RuntimeError, match="update hook failed"):
             App()(Root(key="r")).render()
-        except RuntimeError:
-            pass
 
-        # GoodChild's update may or may not have fired depending on order,
-        # but the cycle must complete without corrupting state
+        assert updates == ["good"]
         assert "app.r.bad" in fibers()
         assert "app.r.good" in fibers()
 
@@ -334,10 +331,8 @@ class TestRenderCycleRobustness:
             def render(self):
                 raise ValueError("boom")
 
-        try:
+        with pytest.raises(ValueError, match="boom"):
             App()(Broken(key="b")).render()
-        except ValueError:
-            pass
 
         # App should still be accessible
         assert get_app() is not None

@@ -2,9 +2,18 @@ from typing import Any, Literal, Sequence
 
 import streamlit as st
 
-from ...core import Element, KEY, Ref, render, set_context
+from ...core import KEY, Element, Ref, render, set_context
 from ..factory import render_handle
-from ..prop_types import Gap, Height, HorizontalAlignment, VerticalAlignment, Width, WidthWithoutContent
+from ..prop_types import (
+    BindOption,
+    ChangeHandler,
+    Gap,
+    Height,
+    HorizontalAlignment,
+    VerticalAlignment,
+    Width,
+    WidthWithoutContent,
+)
 
 
 class column(Element):
@@ -81,8 +90,22 @@ class container(Element):
         vertical_alignment: VerticalAlignment = "top",
         gap: Gap = "small",
         autoscroll: bool | None = None,
+        wrap: bool = True,
     ):
-        Element.__init__(self, key=key, ref=ref, border=border, width=width, height=height, horizontal=horizontal, horizontal_alignment=horizontal_alignment, vertical_alignment=vertical_alignment, gap=gap, autoscroll=autoscroll)
+        Element.__init__(
+            self,
+            key=key,
+            ref=ref,
+            border=border,
+            width=width,
+            height=height,
+            horizontal=horizontal,
+            horizontal_alignment=horizontal_alignment,
+            vertical_alignment=vertical_alignment,
+            gap=gap,
+            autoscroll=autoscroll,
+            wrap=wrap,
+        )
 
     def render(self):
         handle = st.container(key=KEY("raw"), **self._st_props())
@@ -103,8 +126,21 @@ class columns(Element):
         vertical_alignment: Literal["top", "center", "bottom"] = "top",
         border: bool = False,
         width: WidthWithoutContent = "stretch",
+        divider: bool = False,
+        wrap: bool = True,
     ):
-        Element.__init__(self, key=key, ref=ref, spec=spec, gap=gap, vertical_alignment=vertical_alignment, border=border, width=width)
+        Element.__init__(
+            self,
+            key=key,
+            ref=ref,
+            spec=spec,
+            gap=gap,
+            vertical_alignment=vertical_alignment,
+            border=border,
+            width=width,
+            divider=divider,
+            wrap=wrap,
+        )
 
     def render(self):
         spec = self.props.get("spec")
@@ -131,9 +167,21 @@ class tabs(Element):
         ref: Ref | None = None,
         width: WidthWithoutContent = "stretch",
         default: str | None = None,
-        on_change: Literal["ignore", "rerun"] | Any = "ignore",
+        on_change: ChangeHandler = "ignore",
+        height: Height = "content",
+        bind: BindOption | None = None,
     ):
-        Element.__init__(self, key=key, ref=ref, tabs=tabs, width=width, default=default, on_change=on_change)
+        Element.__init__(
+            self,
+            key=key,
+            ref=ref,
+            tabs=tabs,
+            width=width,
+            default=default,
+            on_change=on_change,
+            height=height,
+            bind=bind,
+        )
 
     def render(self):
         children = self.children
@@ -142,8 +190,10 @@ class tabs(Element):
         if has_tab_children:
             labels = [c.props.get("label") or str(i) for i, c in enumerate(children)]
         else:
-            labels = self.props.get("tabs", self.props.get("labels", [str(i) for i in range(len(children))]))
-        tab_objs = st.tabs(labels, **self._st_props("tabs", "labels"))
+            labels = (
+                self.props.get("tabs") or self.props.get("labels") or [str(i) for i in range(len(children))]
+            )
+        tab_objs = st.tabs(labels, key=KEY("raw"), **self._st_props("tabs", "labels"))
         self.state.handle = tab_objs
         for i, (child, tab_handle) in enumerate(zip(children, tab_objs)):
             if isinstance(child, tab):
@@ -170,7 +220,16 @@ class form(Element):
         width: Width = "stretch",
         height: Height = "content",
     ):
-        Element.__init__(self, key=key, ref=ref, clear_on_submit=clear_on_submit, enter_to_submit=enter_to_submit, border=border, width=width, height=height)
+        Element.__init__(
+            self,
+            key=key,
+            ref=ref,
+            clear_on_submit=clear_on_submit,
+            enter_to_submit=enter_to_submit,
+            border=border,
+            width=width,
+            height=height,
+        )
 
     def render(self):
         handle = st.form(KEY("raw"), **self._st_props())
@@ -193,12 +252,25 @@ class expander(Element):
         ref: Ref | None = None,
         icon: str | None = None,
         width: WidthWithoutContent = "stretch",
-        on_change: Literal["ignore", "rerun"] | Any = "ignore",
+        on_change: ChangeHandler = "ignore",
+        type: Literal["default", "compact", "step"] = "default",
+        bind: BindOption | None = None,
     ):
-        Element.__init__(self, key=key, label=label, ref=ref, expanded=expanded, icon=icon, width=width, on_change=on_change)
+        Element.__init__(
+            self,
+            key=key,
+            label=label,
+            ref=ref,
+            expanded=expanded,
+            icon=icon,
+            width=width,
+            on_change=on_change,
+            type=type,
+            bind=bind,
+        )
 
     def render(self):
-        handle = st.expander(**self._st_props())
+        handle = st.expander(key=KEY("raw"), **self._st_props())
         self.state.handle = handle
         with render_handle(handle, self._fiber_key):
             for child in self.children:
@@ -221,9 +293,23 @@ class popover(Element):
         disabled: bool = False,
         use_container_width: bool | None = None,
         width: Width = "content",
-        on_change: Literal["ignore", "rerun"] | Any = "ignore",
+        on_change: ChangeHandler = "ignore",
+        wrap: bool | None = None,
     ):
-        Element.__init__(self, key=key, label=label, ref=ref, type=type, help=help, icon=icon, disabled=disabled, use_container_width=use_container_width, width=width, on_change=on_change)
+        Element.__init__(
+            self,
+            key=key,
+            label=label,
+            ref=ref,
+            type=type,
+            help=help,
+            icon=icon,
+            disabled=disabled,
+            use_container_width=use_container_width,
+            width=width,
+            on_change=on_change,
+            wrap=wrap,
+        )
 
     def render(self):
         handle = st.popover(**self._st_props())

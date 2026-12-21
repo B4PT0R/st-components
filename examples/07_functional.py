@@ -7,7 +7,7 @@ Introduces: @component, use_state, props object.
 """
 import st_components as stc
 from st_components.elements import (
-    button, caption, code, columns, container, divider, markdown, metric,
+    button, code, columns, container, divider, markdown, metric,
     text_input,
 )
 

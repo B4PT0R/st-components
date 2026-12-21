@@ -2,7 +2,9 @@ import datetime
 import inspect
 import textwrap
 import time as pytime
+from importlib.util import find_spec
 
+from examples._source import source_view
 from st_components import App, Component, Ref, State, elements
 from st_components.elements import (
     audio,
@@ -12,7 +14,6 @@ from st_components.elements import (
     badge,
     balloons,
     bar_chart,
-    bokeh_chart,
     button,
     camera_input,
     caption,
@@ -20,6 +21,7 @@ from st_components.elements import (
     chat_input,
     chat_message,
     code,
+    column,
     columns,
     color_picker,
     container,
@@ -78,6 +80,7 @@ from st_components.elements import (
     status,
     subheader,
     success,
+    tab,
     table,
     tabs,
     text,
@@ -93,15 +96,11 @@ from st_components.elements import (
     write,
     write_stream,
 )
-from st_components.elements.runtime import show_balloons, show_progress, show_snow, show_spinner, show_toast
-
-PRIMITIVES = sorted(elements.__all__)
+from st_components.elements.runtime import show_balloons, show_snow, show_toast
 
 
 def signature_doc(name):
-    if name == "fragment":
-        return "fragment(key=..., scoped=False, run_every=None)"
-    target = globals().get(name)
+    target = getattr(elements, name, None)
     if target is None:
         raise RuntimeError(f"Missing public callable for primitive {name!r}.")
     try:
@@ -129,9 +128,7 @@ def snippet(name, component=None):
 
     return container(key="snippet_block")(
         signature_block,
-        expander(key="implementation_expander", label="Demo implementation")(
-            implementation_block
-        ),
+        implementation_block,
     )
 
 class PrimitivePanelValue(Component):
@@ -211,6 +208,20 @@ class CaptionDemo(Component):
 class CodeDemo(Component):
     def render(self):
         return code(key="widget", language="python")("answer = 42")
+
+
+class ColumnDemo(Component):
+    def render(self):
+        return columns(key="grid")(
+            column(key="filters")(
+                markdown(key="title")("**Filters**"),
+                caption(key="hint")("Left column"),
+            ),
+            column(key="results")(
+                markdown(key="title")("**Results**"),
+                caption(key="hint")("Right column"),
+            ),
+        )
 
 
 class ColumnsDemo(Component):
@@ -338,10 +349,14 @@ class ProgressDemo(Component):
         p: int = 0
 
     def _msg(self, p):
-        if p == 0: return "Idle"
-        if p < 30: return "Starting..."
-        if p < 70: return "Progressing..."
-        if p < 100: return "Finishing..."
+        if p == 0:
+            return "Idle"
+        if p < 30:
+            return "Starting..."
+        if p < 70:
+            return "Progressing..."
+        if p < 100:
+            return "Finishing..."
         return "Done!"
 
     def step(self):
@@ -457,6 +472,14 @@ class TableDemo(Component):
             {"month": "Mar", "alpha": 9, "beta": 15},
             {"month": "Apr", "alpha": 22, "beta": 13},
         ])
+
+
+class TabDemo(Component):
+    def render(self):
+        return tabs(key="sections")(
+            tab(key="overview", label="Overview")(markdown(key="body")("Summary")),
+            tab(key="details", label="Details")(markdown(key="body")("Full report")),
+        )
 
 
 class TabsDemo(Component):
@@ -807,6 +830,9 @@ class IframeDemo(Component):
 
 class PdfDemo(Component):
     def render(self):
+        if find_spec("streamlit_pdf") is None:
+            return info(key="install")('To view this PDF, install the optional viewer with `pip install "streamlit[pdf]"`.')
+
         return pdf(
             key="widget",
             data="https://academicpages.github.io/files/paper2.pdf",
@@ -912,6 +938,9 @@ class PlotlyChartDemo(Component):
         selection = None
 
     def render(self):
+        if find_spec("plotly") is None:
+            return info(key="install")('Install Plotly with `pip install "streamlit[charts]"` to try this chart.')
+
         import plotly.express as px
 
         fig = px.scatter([
@@ -1025,7 +1054,10 @@ class PydeckChartDemo(Component):
 
 class PyplotDemo(Component):
     def render(self):
-        import matplotlib.pyplot as plt
+        if find_spec("matplotlib") is None:
+            return info(key="install")('Install Matplotlib with `pip install "streamlit[charts]"` to try this chart.')
+
+        from matplotlib.figure import Figure
 
         rows = [
             {"month": "Jan", "alpha": 12, "beta": 7},
@@ -1033,22 +1065,13 @@ class PyplotDemo(Component):
             {"month": "Mar", "alpha": 9, "beta": 15},
             {"month": "Apr", "alpha": 22, "beta": 13},
         ]
-        fig, ax = plt.subplots(figsize=(5, 3))
+        fig = Figure(figsize=(5, 3))
+        ax = fig.subplots()
         ax.plot([row["month"] for row in rows], [row["alpha"] for row in rows], label="alpha")
         ax.plot([row["month"] for row in rows], [row["beta"] for row in rows], label="beta")
         ax.set_ylabel("value")
         ax.legend()
         return pyplot(key="widget", fig=fig)
-
-
-class BokehChartDemo(Component):
-    def render(self):
-        from bokeh.plotting import figure
-
-        fig = figure(height=280, sizing_mode="stretch_width", title="Bokeh wrapper")
-        fig.line([1, 2, 3, 4], [3, 7, 5, 9], line_width=3)
-        fig.circle([1, 2, 3, 4], [3, 7, 5, 9], size=10)
-        return bokeh_chart(key="widget", figure=fig)
 
 
 class LiveClock(Component):
@@ -1237,105 +1260,151 @@ class DataEditorDemo(Component):
         return data_editor(key="widget", data=self.state.rows, num_rows="dynamic", on_change=self.sync_state("rows"), width="stretch")
 
 
+class BottomDemo(Component):
+    def render(self):
+        return elements.bottom(key="widget")(caption(key="note")("Pinned to the bottom of the main area"))
+
+
+class GridDemo(Component):
+    def render(self):
+        return elements.grid(2, key="widget", border=True)(
+            metric(key="orders", label="Orders", value=42),
+            metric(key="returns", label="Returns", value=3),
+        )
+
+
+class SkeletonDemo(Component):
+    def render(self):
+        return elements.skeleton(80, key="widget")
+
+
+class PaginationDemo(Component):
+    def render(self):
+        return elements.pagination(12, key="widget", default=2)
+
+
+class MermaidChartDemo(Component):
+    def render(self):
+        return elements.mermaid_chart(key="widget", alt="An order is packed and shipped")("flowchart LR; Order-->Pack-->Ship")
+
+
+class EchartsChartDemo(Component):
+    def render(self):
+        return elements.echarts_chart(key="widget", alt="Weekly orders", spec={
+            "xAxis": {"type": "category", "data": ["Mon", "Tue", "Wed"]},
+            "yAxis": {"type": "value"},
+            "series": [{"type": "bar", "data": [12, 21, 17]}],
+        })
+
+
+DEMOS = {
+    "altair_chart": AltairChartDemo,
+    "area_chart": AreaChartDemo,
+    "audio": AudioDemo,
+    "audio_input": AudioInputDemo,
+    "badge": BadgeDemo,
+    "balloons": BalloonsDemo,
+    "bar_chart": BarChartDemo,
+    "bottom": BottomDemo,
+    "button": ButtonDemo,
+    "camera_input": CameraInputDemo,
+    "caption": CaptionDemo,
+    "chat_input": ChatInputDemo,
+    "chat_message": ChatMessageDemo,
+    "checkbox": CheckboxDemo,
+    "code": CodeDemo,
+    "color_picker": ColorPickerDemo,
+    "column": ColumnDemo,
+    "columns": ColumnsDemo,
+    "container": ContainerDemo,
+    "data_editor": DataEditorDemo,
+    "dataframe": DataframeDemo,
+    "date_input": DateInputDemo,
+    "datetime_input": DatetimeInputDemo,
+    "dialog": DialogDemo,
+    "divider": DividerDemo,
+    "download_button": DownloadButtonDemo,
+    "echarts_chart": EchartsChartDemo,
+    "empty": EmptyDemo,
+    "error": ErrorDemo,
+    "exception": ExceptionDemo,
+    "expander": ExpanderDemo,
+    "feedback": FeedbackDemo,
+    "file_uploader": FileUploaderDemo,
+    "form": FormDemo,
+    "form_submit_button": FormSubmitButtonDemo,
+    "fragment": FragmentDemo,
+    "graphviz_chart": GraphvizChartDemo,
+    "grid": GridDemo,
+    "header": HeaderDemo,
+    "help": HelpDemo,
+    "html": HtmlDemo,
+    "iframe": IframeDemo,
+    "image": ImageDemo,
+    "info": InfoDemo,
+    "json": JsonDemo,
+    "latex": LatexDemo,
+    "line_chart": LineChartDemo,
+    "link_button": LinkButtonDemo,
+    "logo": LogoDemo,
+    "map": MapDemo,
+    "markdown": MarkdownDemo,
+    "menu_button": MenuButtonDemo,
+    "mermaid_chart": MermaidChartDemo,
+    "metric": MetricDemo,
+    "multiselect": MultiselectDemo,
+    "number_input": NumberInputDemo,
+    "page_link": PageLinkDemo,
+    "pagination": PaginationDemo,
+    "pdf": PdfDemo,
+    "pills": PillsDemo,
+    "plotly_chart": PlotlyChartDemo,
+    "popover": PopoverDemo,
+    "progress": ProgressDemo,
+    "pydeck_chart": PydeckChartDemo,
+    "pyplot": PyplotDemo,
+    "radio": RadioDemo,
+    "scatter_chart": ScatterChartDemo,
+    "segmented_control": SegmentedControlDemo,
+    "select_slider": SelectSliderDemo,
+    "selectbox": SelectboxDemo,
+    "sidebar": SidebarDemo,
+    "skeleton": SkeletonDemo,
+    "slider": SliderDemo,
+    "snow": SnowDemo,
+    "space": SpaceDemo,
+    "spinner": SpinnerDemo,
+    "status": StatusDemo,
+    "subheader": SubheaderTextDemo,
+    "success": SuccessDemo,
+    "tab": TabDemo,
+    "table": TableDemo,
+    "tabs": TabsDemo,
+    "text": TextDemo,
+    "text_area": TextAreaDemo,
+    "text_input": TextInputDemo,
+    "time_input": TimeInputDemo,
+    "title": TitleTextDemo,
+    "toast": ToastDemo,
+    "toggle": ToggleDemo,
+    "vega_lite_chart": VegaLiteChartDemo,
+    "video": VideoDemo,
+    "warning": WarningDemo,
+    "write": WriteDemo,
+    "write_stream": WriteStreamDemo,
+}
+
+PRIMITIVES = sorted(DEMOS)
+
+
 class PrimitivesApp(Component):
     class DemoState(State):
         selected = PRIMITIVES[0]
 
-    def current_demo(self):
-        demo_ref = Ref()
-        demos = {
-            "audio": AudioDemo(key="audio_demo", ref=demo_ref),
-            "audio_input": AudioInputDemo(key="audio_input_demo", ref=demo_ref),
-            "altair_chart": AltairChartDemo(key="altair_chart_demo", ref=demo_ref),
-            "area_chart": AreaChartDemo(key="area_chart_demo", ref=demo_ref),
-            "badge": BadgeDemo(key="badge_demo", ref=demo_ref),
-            "balloons": BalloonsDemo(key="balloons_demo", ref=demo_ref),
-            "bar_chart": BarChartDemo(key="bar_chart_demo", ref=demo_ref),
-            "bokeh_chart": BokehChartDemo(key="bokeh_chart_demo", ref=demo_ref),
-            "button": ButtonDemo(key="button_demo", ref=demo_ref),
-            "camera_input": CameraInputDemo(key="camera_input_demo", ref=demo_ref),
-            "caption": CaptionDemo(key="caption_demo", ref=demo_ref),
-            "chat_input": ChatInputDemo(key="chat_input_demo", ref=demo_ref),
-            "chat_message": ChatMessageDemo(key="chat_message_demo", ref=demo_ref),
-            "checkbox": CheckboxDemo(key="checkbox_demo", ref=demo_ref),
-            "code": CodeDemo(key="code_demo", ref=demo_ref),
-            "color_picker": ColorPickerDemo(key="color_picker_demo", ref=demo_ref),
-            "columns": ColumnsDemo(key="columns_demo", ref=demo_ref),
-            "container": ContainerDemo(key="container_demo", ref=demo_ref),
-            "data_editor": DataEditorDemo(key="data_editor_demo", ref=demo_ref),
-            "dataframe": DataframeDemo(key="dataframe_demo", ref=demo_ref),
-            "date_input": DateInputDemo(key="date_input_demo", ref=demo_ref),
-            "datetime_input": DatetimeInputDemo(key="datetime_input_demo", ref=demo_ref),
-            "dialog": DialogDemo(key="dialog_demo", ref=demo_ref),
-            "divider": DividerDemo(key="divider_demo", ref=demo_ref),
-            "download_button": DownloadButtonDemo(key="download_button_demo", ref=demo_ref),
-            "empty": EmptyDemo(key="empty_demo", ref=demo_ref),
-            "error": ErrorDemo(key="error_demo", ref=demo_ref),
-            "exception": ExceptionDemo(key="exception_demo", ref=demo_ref),
-            "expander": ExpanderDemo(key="expander_demo", ref=demo_ref),
-            "feedback": FeedbackDemo(key="feedback_demo", ref=demo_ref),
-            "file_uploader": FileUploaderDemo(key="file_uploader_demo", ref=demo_ref),
-            "form": FormDemo(key="form_demo", ref=demo_ref),
-            "form_submit_button": FormSubmitButtonDemo(key="form_submit_button_demo", ref=demo_ref),
-            "graphviz_chart": GraphvizChartDemo(key="graphviz_chart_demo", ref=demo_ref),
-            "fragment": FragmentDemo(key="fragment_demo", ref=demo_ref),
-            "header": HeaderDemo(key="header_demo", ref=demo_ref),
-            "help": HelpDemo(key="help_demo", ref=demo_ref),
-            "html": HtmlDemo(key="html_demo", ref=demo_ref),
-            "iframe": IframeDemo(key="iframe_demo", ref=demo_ref),
-            "image": ImageDemo(key="image_demo", ref=demo_ref),
-            "info": InfoDemo(key="info_demo", ref=demo_ref),
-            "json": JsonDemo(key="json_demo", ref=demo_ref),
-            "latex": LatexDemo(key="latex_demo", ref=demo_ref),
-            "line_chart": LineChartDemo(key="line_chart_demo", ref=demo_ref),
-            "link_button": LinkButtonDemo(key="link_button_demo", ref=demo_ref),
-            "logo": LogoDemo(key="logo_demo", ref=demo_ref),
-            "map": MapDemo(key="map_demo", ref=demo_ref),
-            "markdown": MarkdownDemo(key="markdown_demo", ref=demo_ref),
-            "menu_button": MenuButtonDemo(key="menu_button_demo", ref=demo_ref),
-            "metric": MetricDemo(key="metric_demo", ref=demo_ref),
-            "multiselect": MultiselectDemo(key="multiselect_demo", ref=demo_ref),
-            "number_input": NumberInputDemo(key="number_input_demo", ref=demo_ref),
-            "page_link": PageLinkDemo(key="page_link_demo", ref=demo_ref),
-            "pdf": PdfDemo(key="pdf_demo", ref=demo_ref),
-            "pills": PillsDemo(key="pills_demo", ref=demo_ref),
-            "plotly_chart": PlotlyChartDemo(key="plotly_chart_demo", ref=demo_ref),
-            "popover": PopoverDemo(key="popover_demo", ref=demo_ref),
-            "progress": ProgressDemo(key="progress_demo", ref=demo_ref),
-            "pydeck_chart": PydeckChartDemo(key="pydeck_chart_demo", ref=demo_ref),
-            "pyplot": PyplotDemo(key="pyplot_demo", ref=demo_ref),
-            "radio": RadioDemo(key="radio_demo", ref=demo_ref),
-            "scatter_chart": ScatterChartDemo(key="scatter_chart_demo", ref=demo_ref),
-            "segmented_control": SegmentedControlDemo(key="segmented_control_demo", ref=demo_ref),
-            "select_slider": SelectSliderDemo(key="select_slider_demo", ref=demo_ref),
-            "selectbox": SelectboxDemo(key="selectbox_demo", ref=demo_ref),
-            "sidebar": SidebarDemo(key="sidebar_demo", ref=demo_ref),
-            "slider": SliderDemo(key="slider_demo", ref=demo_ref),
-            "snow": SnowDemo(key="snow_demo", ref=demo_ref),
-            "space": SpaceDemo(key="space_demo", ref=demo_ref),
-            "spinner": SpinnerDemo(key="spinner_demo", ref=demo_ref),
-            "status": StatusDemo(key="status_demo", ref=demo_ref),
-            "subheader": SubheaderTextDemo(key="subheader_demo", ref=demo_ref),
-            "success": SuccessDemo(key="success_demo", ref=demo_ref),
-            "table": TableDemo(key="table_demo", ref=demo_ref),
-            "tabs": TabsDemo(key="tabs_demo", ref=demo_ref),
-            "text": TextDemo(key="text_demo", ref=demo_ref),
-            "text_area": TextAreaDemo(key="text_area_demo", ref=demo_ref),
-            "text_input": TextInputDemo(key="text_input_demo", ref=demo_ref),
-            "time_input": TimeInputDemo(key="time_input_demo", ref=demo_ref),
-            "title": TitleTextDemo(key="title_text_demo", ref=demo_ref),
-            "toast": ToastDemo(key="toast_demo", ref=demo_ref),
-            "toggle": ToggleDemo(key="toggle_demo", ref=demo_ref),
-            "vega_lite_chart": VegaLiteChartDemo(key="vega_lite_chart_demo", ref=demo_ref),
-            "video": VideoDemo(key="video_demo", ref=demo_ref),
-            "warning": WarningDemo(key="warning_demo", ref=demo_ref),
-            "write": WriteDemo(key="write_demo", ref=demo_ref),
-            "write_stream": WriteStreamDemo(key="write_stream_demo", ref=demo_ref),
-        }
-        return demos[self.state.selected], demo_ref
-
     def render(self):
-        demo, demo_ref = self.current_demo()
+        name = self.state.selected
+        demo_ref = Ref()
+        demo = DEMOS[name](key=f"{name}_demo", ref=demo_ref)
         return container(key="page")(
             markdown(key="title")(
                 "## Elements Index\n\n"
@@ -1346,12 +1415,14 @@ class PrimitivesApp(Component):
             selectbox(
                 key="selector",
                 options=PRIMITIVES,
-                index=PRIMITIVES.index(self.state.selected),
+                index=PRIMITIVES.index(name),
                 on_change=self.sync_state("selected"),
             )(f"Element ({len(PRIMITIVES)} available)"),
             divider(key="divider"),
-            PrimitivePanel(key="current_panel", name=self.state.selected, demo=demo, demo_ref=demo_ref),
+            PrimitivePanel(key="current_panel", name=name, demo=demo, demo_ref=demo_ref),
+            source_view(__file__),
         )
 
 
-App(PrimitivesApp(key="app"), page_title="Elements Index").render()
+if __name__ == "__main__":
+    App(PrimitivesApp(key="app"), page_title="Elements Index").render()

@@ -375,6 +375,9 @@ fragment(key="live", scoped=True, run_every="2s")(
 |---|---|---|
 | `scoped` | `False` | Wraps in `st.fragment()` when True |
 | `run_every` | `None` | Auto-refresh interval (scoped only) |
+| `parallel` | `False` | Enables a scoped fragment and allows concurrent execution on full renders. |
+
+The full render waits for parallel branches before flushing component effects and unmounting stale components. A fragment-only rerun reconciles descendants of that fragment and restores its parent context. Avoid concurrent writes to shared data and render only inside the fragment.
 
 Nested fragments re-render independently.
 
@@ -741,10 +744,10 @@ All Streamlit widgets are wrapped in `st_components.elements`:
 | Category | Elements |
 |---|---|
 | **Text** | `title`, `header`, `subheader`, `caption`, `text`, `markdown`, `code`, `latex`, `divider`, `badge`, `space` |
-| **Input** | `button`, `download_button`, `link_button`, `form_submit_button`, `checkbox`, `toggle`, `radio`, `selectbox`, `multiselect`, `slider`, `select_slider`, `text_input`, `number_input`, `text_area`, `date_input`, `datetime_input`, `time_input`, `color_picker`, `file_uploader`, `camera_input`, `audio_input`, `chat_input`, `menu_button`, `pills`, `segmented_control`, `data_editor`, `feedback` |
-| **Layout** | `container`, `columns`, `column`, `tabs`, `tab`, `form`, `fragment`, `expander`, `popover`, `sidebar`, `empty`, `dialog`, `chat_message`, `status` |
-| **Display** | `write`, `dataframe`, `table`, `metric`, `json`, `html`, `iframe`, `pdf`, `exception`, `help`, `page_link`, `logo`, `write_stream` |
-| **Charts** | `area_chart`, `bar_chart`, `line_chart`, `scatter_chart`, `altair_chart`, `plotly_chart`, `vega_lite_chart`, `pydeck_chart`, `bokeh_chart`, `pyplot`, `map`, `graphviz_chart` |
+| **Input** | `button`, `download_button`, `link_button`, `form_submit_button`, `checkbox`, `toggle`, `radio`, `selectbox`, `multiselect`, `slider`, `select_slider`, `text_input`, `number_input`, `text_area`, `date_input`, `datetime_input`, `time_input`, `color_picker`, `file_uploader`, `camera_input`, `audio_input`, `chat_input`, `menu_button`, `pills`, `segmented_control`, `data_editor`, `feedback`, `pagination` |
+| **Layout** | `container`, `columns`, `column`, `tabs`, `tab`, `form`, `fragment`, `expander`, `popover`, `sidebar`, `bottom`, `grid`, `empty`, `dialog`, `chat_message`, `status` |
+| **Display** | `write`, `dataframe`, `table`, `metric`, `json`, `html`, `iframe`, `pdf`, `exception`, `help`, `page_link`, `logo`, `write_stream`, `skeleton` |
+| **Charts** | `area_chart`, `bar_chart`, `line_chart`, `scatter_chart`, `altair_chart`, `plotly_chart`, `vega_lite_chart`, `pydeck_chart`, `echarts_chart`, `mermaid_chart`, `pyplot`, `map`, `graphviz_chart` |
 | **Media** | `image`, `audio`, `video`, `play_audio` |
 | **Feedback** | `success`, `info`, `warning`, `error`, `toast`, `balloons`, `snow`, `spinner`, `progress` |
 

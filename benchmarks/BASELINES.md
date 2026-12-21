@@ -2,6 +2,22 @@
 
 Run with: `python -m benchmarks.bench_render`
 
+## 2026-12-21 — Skipping empty children
+
+Local medians in microseconds on Windows, Python 3.12 and modict 0.5.0. Each run uses 50 warmups and 1,000 timed iterations with mocked Streamlit. Several cases deliberately return `None`, so they benefit disproportionately from skipping empty children. These measurements exclude browser rendering and network costs.
+
+| Benchmark | Before | After |
+|---|---:|---:|
+| minimal_component | 1,495 | 1,104 |
+| nested_10_deep | 4,619 | 4,235 |
+| wide_20_children | 13,683 | 6,891 |
+| hooks_combo | 1,655 | 1,430 |
+| rerender_state_persist | 2,622 | 1,842 |
+| context_provider | 2,078 | 1,510 |
+| element_text_input | 1,744 | 1,579 |
+| unmount_cycle | 3,306 | 2,265 |
+| functional_component | 1,538 | 1,042 |
+
 ## 2026-04-09 — After optimization pass (cache, counter IDs)
 
 | Benchmark | avg | p50 | p95 | p99 |

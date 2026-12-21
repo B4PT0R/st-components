@@ -37,44 +37,25 @@ def _current_scope():
 
 
 def _st_rerun(scope):
-    """Call the real st.rerun, clearing that scope's pending state.
-
-    Falls back to an app-scope rerun if Streamlit rejects the fragment-scope
-    one — which can happen e.g. after a long ``time.sleep()`` in
-    ``check_rerun()`` invalidates the current fragment context.
-    """
+    """A full app run cannot request a fragment-only rerun."""
     ss.delete(_key(scope))
-    st_scope = "fragment" if scope != "app" else "app"
-    kwargs = {"scope": st_scope} if st_scope == "fragment" else {}
-    fn = st.rerun._original if hasattr(st.rerun, "_patched") else st.rerun
+    if scope == "app":
+        return st.rerun()
     try:
-        return fn(**kwargs)
-    except Exception:
-        if kwargs:
-            # Fragment-scope rerun rejected — fall back to plain rerun so
-            # the app keeps working (slightly wider re-render, but no crash).
-            return fn()
-        raise
+        return st.rerun(scope="fragment")
+    except st.errors.StreamlitAPIException:
+        return st.rerun()
 
 
 def _merge(scope, delay, requested):
-    """Merge a rerun/wait request into the pending state for *scope*."""
-    now = time.time()
+    """The latest deadline wins. A wait alone never requests a rerun."""
     key = _key(scope)
-    pending = ss.get(key)
-
-    if pending:
-        prev_exec_at = pending["requested_at"] + pending["delay"]
-        new_exec_at = now + delay
-        if new_exec_at > prev_exec_at:
-            pending.update(requested_at=now, delay=delay)
-        else:
-            elapsed = now - pending["requested_at"]
-            pending.update(requested_at=now, delay=max(0, pending["delay"] - elapsed))
-        if requested:
-            pending["requested"] = True
-    else:
-        ss.put(key, {"requested_at": now, "delay": delay, "requested": requested})
+    pending = ss.get(key) or {}
+    deadline = time.monotonic() + delay
+    ss.put(key, {
+        "deadline": max(deadline, pending.get("deadline", deadline)),
+        "requested": requested or pending.get("requested", False),
+    })
 
 
 # ── Public API ───────────────────────────────────────────────────────────────
@@ -96,11 +77,7 @@ def rerun(scope=None, wait=True):
         scope = _current_scope()
 
     if wait is False:
-        try:
-            _st_rerun(scope)
-        except Exception:
-            rerun(scope=scope, wait=True)
-        return
+        return _st_rerun(scope)
 
     _merge(scope, 0.0 if wait is True else float(wait), requested=True)
 
@@ -143,7 +120,7 @@ def check_rerun(scope=None):
         return
 
     if pending.get("requested"):
-        remaining = pending["delay"] - (time.time() - pending["requested_at"])
+        remaining = pending["deadline"] - time.monotonic()
         if remaining > 0:
             time.sleep(remaining)
         _st_rerun(scope)

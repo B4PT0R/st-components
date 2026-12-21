@@ -4,21 +4,38 @@ from ..prop_types import (
     FeedbackOptions,
     IconPosition,
     LabelVisibility,
-    SelectWidgetFilterMode,
     SelectionMode,
+    SelectWidgetFilterMode,
     WidgetCallback,
     Width,
     WidthWithoutContent,
 )
 from .boolean import checkbox, toggle
-from .buttons import button, download_button, form_submit_button, link_button, menu_button
+from .buttons import (
+    button,
+    download_button,
+    form_submit_button,
+    link_button,
+    menu_button,
+)
 from .data_editor import data_editor
 from .datetime_widgets import color_picker, date_input, datetime_input, time_input
 from .files import audio_input, camera_input, chat_input, file_uploader
-from .select import feedback, multiselect, pills, radio, segmented_control, select_slider, selectbox, slider
+from .pagination import pagination
+from .select import (
+    feedback,
+    multiselect,
+    pills,
+    radio,
+    segmented_control,
+    select_slider,
+    selectbox,
+    slider,
+)
 from .textual import number_input, text_area, text_input
 
 __all__ = [
+    "pagination",
     "BindOption",
     "ButtonType",
     "FeedbackOptions",

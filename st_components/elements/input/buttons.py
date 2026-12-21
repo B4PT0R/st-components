@@ -1,10 +1,11 @@
 from typing import Any, Literal
 
+import streamlit as st
+
 from ...core import Element, Ref
 from ...core.access import widget_key
-import streamlit as st
-from ..prop_types import ButtonType, IconPosition, WidgetCallback, Width
 from ..factory import widget_callback, widget_child, widget_props
+from ..prop_types import ButtonType, IconPosition, WidgetCallback, Width
 
 
 class button(Element):
@@ -26,11 +27,32 @@ class button(Element):
         use_container_width: bool | None = None,
         width: Width | None = "content",
         shortcut: str | None = None,
+        wrap: bool | None = None,
     ):
-        Element.__init__(self, key=key, label=label, ref=ref, help=help, on_click=on_click, type=type, icon=icon, icon_position=icon_position, disabled=disabled, use_container_width=use_container_width, width=width, shortcut=shortcut)
+        Element.__init__(
+            self,
+            key=key,
+            label=label,
+            ref=ref,
+            help=help,
+            on_click=on_click,
+            type=type,
+            icon=icon,
+            icon_position=icon_position,
+            disabled=disabled,
+            use_container_width=use_container_width,
+            width=width,
+            shortcut=shortcut,
+            wrap=wrap,
+        )
 
     def render(self):
-        st.button(widget_child("label", ""), key=widget_key(), on_click=widget_callback("on_click"), **widget_props("label", "on_click"))
+        st.button(
+            widget_child("label", ""),
+            key=widget_key(),
+            on_click=widget_callback("on_click"),
+            **widget_props("label", "on_click"),
+        )
 
 
 class download_button(Element):
@@ -55,11 +77,35 @@ class download_button(Element):
         use_container_width: bool | None = None,
         width: Width | None = "content",
         shortcut: str | None = None,
+        wrap: bool | None = None,
     ):
-        Element.__init__(self, key=key, label=label, data=data, ref=ref, file_name=file_name, mime=mime, help=help, on_click=on_click, type=type, icon=icon, icon_position=icon_position, disabled=disabled, use_container_width=use_container_width, width=width, shortcut=shortcut)
+        Element.__init__(
+            self,
+            key=key,
+            label=label,
+            data=data,
+            ref=ref,
+            file_name=file_name,
+            mime=mime,
+            help=help,
+            on_click=on_click,
+            type=type,
+            icon=icon,
+            icon_position=icon_position,
+            disabled=disabled,
+            use_container_width=use_container_width,
+            width=width,
+            shortcut=shortcut,
+            wrap=wrap,
+        )
 
     def render(self):
-        st.download_button(widget_child("label", ""), key=widget_key(), **self._st_props("label"))
+        st.download_button(
+            widget_child("label", ""),
+            key=widget_key(),
+            on_click=widget_callback("on_click"),
+            **widget_props("label", "on_click"),
+        )
 
 
 class link_button(Element):
@@ -82,11 +128,33 @@ class link_button(Element):
         use_container_width: bool | None = None,
         width: Width | None = "content",
         shortcut: str | None = None,
+        wrap: bool | None = None,
     ):
-        Element.__init__(self, key=key, label=label, url=url, ref=ref, on_click=on_click, help=help, type=type, icon=icon, icon_position=icon_position, disabled=disabled, use_container_width=use_container_width, width=width, shortcut=shortcut)
+        Element.__init__(
+            self,
+            key=key,
+            label=label,
+            url=url,
+            ref=ref,
+            on_click=on_click,
+            help=help,
+            type=type,
+            icon=icon,
+            icon_position=icon_position,
+            disabled=disabled,
+            use_container_width=use_container_width,
+            width=width,
+            shortcut=shortcut,
+            wrap=wrap,
+        )
 
     def render(self):
-        st.link_button(widget_child("label", ""), key=widget_key(), **self._st_props("label"))
+        st.link_button(
+            widget_child("label", ""),
+            key=widget_key(),
+            on_click=widget_callback("on_click"),
+            **widget_props("label", "on_click"),
+        )
 
 
 class form_submit_button(Element):
@@ -108,11 +176,32 @@ class form_submit_button(Element):
         use_container_width: bool | None = None,
         width: Width | None = "content",
         shortcut: str | None = None,
+        wrap: bool | None = None,
     ):
-        Element.__init__(self, key=key, label=label, ref=ref, help=help, on_click=on_click, type=type, icon=icon, icon_position=icon_position, disabled=disabled, use_container_width=use_container_width, width=width, shortcut=shortcut)
+        Element.__init__(
+            self,
+            key=key,
+            label=label,
+            ref=ref,
+            help=help,
+            on_click=on_click,
+            type=type,
+            icon=icon,
+            icon_position=icon_position,
+            disabled=disabled,
+            use_container_width=use_container_width,
+            width=width,
+            shortcut=shortcut,
+            wrap=wrap,
+        )
 
     def render(self):
-        st.form_submit_button(widget_child("label", ""), key=widget_key(), on_click=widget_callback("on_click"), **widget_props("label", "on_click"))
+        st.form_submit_button(
+            widget_child("label", ""),
+            key=widget_key(),
+            on_click=widget_callback("on_click"),
+            **widget_props("label", "on_click"),
+        )
 
 
 class menu_button(Element):
@@ -133,8 +222,28 @@ class menu_button(Element):
         disabled: bool = False,
         width: Width | None = "content",
         format_func: Any = str,
+        wrap: bool | None = None,
     ):
-        Element.__init__(self, key=key, label=label, options=options, ref=ref, help=help, on_click=on_click, type=type, icon=icon, disabled=disabled, width=width, format_func=format_func)
+        Element.__init__(
+            self,
+            key=key,
+            label=label,
+            options=options,
+            ref=ref,
+            help=help,
+            on_click=on_click,
+            type=type,
+            icon=icon,
+            disabled=disabled,
+            width=width,
+            format_func=format_func,
+            wrap=wrap,
+        )
 
     def render(self):
-        st.menu_button(widget_child("label", ""), key=widget_key(), on_click=widget_callback("on_click"), **widget_props("label", "on_click"))
+        st.menu_button(
+            widget_child("label", ""),
+            key=widget_key(),
+            on_click=widget_callback("on_click"),
+            **widget_props("label", "on_click"),
+        )

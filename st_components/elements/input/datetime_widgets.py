@@ -1,11 +1,19 @@
 from datetime import date, time, timedelta
-from typing import Any
+from typing import Any, Literal
+
+import streamlit as st
 
 from ...core import Element, Ref
 from ...core.access import widget_key
-import streamlit as st
-from ..prop_types import BindOption, LabelVisibility, WidgetCallback, Width, WidthWithoutContent
 from ..factory import widget_callback, widget_child, widget_props
+from ..prop_types import (
+    BindOption,
+    ChangeHandler,
+    LabelVisibility,
+    PersistState,
+    Width,
+    WidthWithoutContent,
+)
 
 
 class date_input(Element):
@@ -19,7 +27,7 @@ class date_input(Element):
         min_value: date | Any | None = None,
         max_value: date | Any | None = None,
         help: str | None = None,
-        on_change: WidgetCallback | None = None,
+        on_change: ChangeHandler | None = None,
         *,
         key: str,
         ref: Ref | None = None,
@@ -28,11 +36,35 @@ class date_input(Element):
         label_visibility: LabelVisibility = "visible",
         width: WidthWithoutContent | None = "stretch",
         bind: BindOption | None = None,
+        required: bool = False,
+        persist_state: PersistState | None = None,
     ):
-        Element.__init__(self, key=key, label=label, value=value, min_value=min_value, max_value=max_value, ref=ref, help=help, on_change=on_change, format=format, disabled=disabled, label_visibility=label_visibility, width=width, bind=bind)
+        Element.__init__(
+            self,
+            key=key,
+            label=label,
+            value=value,
+            min_value=min_value,
+            max_value=max_value,
+            ref=ref,
+            help=help,
+            on_change=on_change,
+            format=format,
+            disabled=disabled,
+            label_visibility=label_visibility,
+            width=width,
+            bind=bind,
+            required=required,
+            persist_state=persist_state,
+        )
 
     def render(self):
-        st.date_input(widget_child("label", ""), key=widget_key(), on_change=widget_callback(), **widget_props("label", "on_change"))
+        st.date_input(
+            widget_child("label", ""),
+            key=widget_key(),
+            on_change=widget_callback(),
+            **widget_props("label", "on_change"),
+        )
 
 
 class time_input(Element):
@@ -44,7 +76,7 @@ class time_input(Element):
         label: str | None = None,
         value: time | str | None = "now",
         help: str | None = None,
-        on_change: WidgetCallback | None = None,
+        on_change: ChangeHandler | None = None,
         *,
         key: str,
         ref: Ref | None = None,
@@ -53,11 +85,35 @@ class time_input(Element):
         step: int | timedelta = timedelta(seconds=900),
         width: WidthWithoutContent | None = "stretch",
         bind: BindOption | None = None,
+        required: bool = False,
+        format: Literal["12h", "24h", "localized"] = "24h",
+        persist_state: PersistState | None = None,
     ):
-        Element.__init__(self, key=key, label=label, value=value, ref=ref, help=help, on_change=on_change, disabled=disabled, label_visibility=label_visibility, step=step, width=width, bind=bind)
+        Element.__init__(
+            self,
+            key=key,
+            label=label,
+            value=value,
+            ref=ref,
+            help=help,
+            on_change=on_change,
+            disabled=disabled,
+            label_visibility=label_visibility,
+            step=step,
+            width=width,
+            bind=bind,
+            required=required,
+            format=format,
+            persist_state=persist_state,
+        )
 
     def render(self):
-        st.time_input(widget_child("label", ""), key=widget_key(), on_change=widget_callback(), **widget_props("label", "on_change"))
+        st.time_input(
+            widget_child("label", ""),
+            key=widget_key(),
+            on_change=widget_callback(),
+            **widget_props("label", "on_change"),
+        )
 
 
 class color_picker(Element):
@@ -69,7 +125,7 @@ class color_picker(Element):
         label: str | None = None,
         value: str | None = None,
         help: str | None = None,
-        on_change: WidgetCallback | None = None,
+        on_change: ChangeHandler | None = None,
         *,
         key: str,
         ref: Ref | None = None,
@@ -77,11 +133,30 @@ class color_picker(Element):
         label_visibility: LabelVisibility = "visible",
         width: Width | None = "content",
         bind: BindOption | None = None,
+        persist_state: PersistState | None = None,
     ):
-        Element.__init__(self, key=key, label=label, value=value, ref=ref, help=help, on_change=on_change, disabled=disabled, label_visibility=label_visibility, width=width, bind=bind)
+        Element.__init__(
+            self,
+            key=key,
+            label=label,
+            value=value,
+            ref=ref,
+            help=help,
+            on_change=on_change,
+            disabled=disabled,
+            label_visibility=label_visibility,
+            width=width,
+            bind=bind,
+            persist_state=persist_state,
+        )
 
     def render(self):
-        st.color_picker(widget_child("label", ""), key=widget_key(), on_change=widget_callback(), **widget_props("label", "on_change"))
+        st.color_picker(
+            widget_child("label", ""),
+            key=widget_key(),
+            on_change=widget_callback(),
+            **widget_props("label", "on_change"),
+        )
 
 
 class datetime_input(Element):
@@ -98,15 +173,40 @@ class datetime_input(Element):
         key: str,
         ref: Ref | None = None,
         help: str | None = None,
-        on_change: WidgetCallback | None = None,
+        on_change: ChangeHandler | None = None,
         format: str = "YYYY/MM/DD",
         step: int | timedelta = timedelta(seconds=900),
         disabled: bool = False,
         label_visibility: LabelVisibility = "visible",
         width: WidthWithoutContent | None = "stretch",
         bind: BindOption | None = None,
+        required: bool = False,
+        persist_state: PersistState | None = None,
     ):
-        Element.__init__(self, key=key, label=label, value=value, min_value=min_value, max_value=max_value, ref=ref, help=help, on_change=on_change, format=format, step=step, disabled=disabled, label_visibility=label_visibility, width=width, bind=bind)
+        Element.__init__(
+            self,
+            key=key,
+            label=label,
+            value=value,
+            min_value=min_value,
+            max_value=max_value,
+            ref=ref,
+            help=help,
+            on_change=on_change,
+            format=format,
+            step=step,
+            disabled=disabled,
+            label_visibility=label_visibility,
+            width=width,
+            bind=bind,
+            required=required,
+            persist_state=persist_state,
+        )
 
     def render(self):
-        st.datetime_input(widget_child("label", ""), key=widget_key(), on_change=widget_callback(), **widget_props("label", "on_change"))
+        st.datetime_input(
+            widget_child("label", ""),
+            key=widget_key(),
+            on_change=widget_callback(),
+            **widget_props("label", "on_change"),
+        )

@@ -18,8 +18,19 @@ class dialog(Element):
         dismissible: bool = True,
         icon: str | None = None,
         on_dismiss: DismissBehavior = "ignore",
+        position: Literal["left", "center", "right"] = "center",
     ):
-        Element.__init__(self, key=key, title=title, ref=ref, width=width, dismissible=dismissible, icon=icon, on_dismiss=on_dismiss)
+        Element.__init__(
+            self,
+            key=key,
+            title=title,
+            ref=ref,
+            width=width,
+            dismissible=dismissible,
+            icon=icon,
+            on_dismiss=on_dismiss,
+            position=position,
+        )
 
     def render(self):
         title = self.props.get("title", "")
@@ -70,8 +81,11 @@ class status(Element):
         expanded: bool = False,
         state: Literal["running", "complete", "error"] = "running",
         width: WidthWithoutContent = "stretch",
+        type: Literal["default", "compact", "step"] = "default",
     ):
-        Element.__init__(self, key=key, label=label, ref=ref, expanded=expanded, state=state, width=width)
+        Element.__init__(
+            self, key=key, label=label, ref=ref, expanded=expanded, state=state, width=width, type=type
+        )
 
     def render(self):
         handle = st.status(self.props.get("label", ""), **self._st_props("label"))

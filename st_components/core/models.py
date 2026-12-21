@@ -62,9 +62,9 @@ class ContextData(modict):
 class HookSlot(modict):
     """Single hook instance stored in a fiber's hooks list.
 
-    Fields: kind (memo/ref/effect/state/id), value, deps, cleanup callback.
+    Fields: kind (memo/ref/previous/effect/state/id), value, deps, cleanup callback.
     """
-    _config = modict.config(require_all="never")
+    _config = modict.config(default_required="never")
 
     kind: str = modict.field(required="always")
     initialized: bool = False
@@ -81,11 +81,13 @@ class Fiber(modict):
     the Fiber is the source of truth for state, hooks, and overrides.
     """
     state: State = modict.factory(State)
+    node_type: str | None = None
     component_id: str | None = None
     previous_state: State | None = None
     keep_alive: bool = False
     overrides: dict | None = None
     hooks: list[HookSlot] = modict.factory(list)
+    hooks_committed: bool = False
 
 
 class ElementState(State):
@@ -132,7 +134,7 @@ class SharedStates(modict[str, State]):
 
 class _PruneNone(modict):
     """Base for config/theme models: removes None-valued keys after init."""
-    _config = modict.config(require_all="never")
+    _config = modict.config(default_required="never")
 
     @modict.model_validator(mode="after")
     def _prune_none_fields(self):
@@ -143,7 +145,7 @@ class _PruneNone(modict):
 
 class _PruneEmpty(modict):
     """Base for container models: removes None, empty dict, and empty list values after init."""
-    _config = modict.config(require_all="never")
+    _config = modict.config(default_required="never")
 
     @modict.model_validator(mode="after")
     def _prune_empty_fields(self):
@@ -496,7 +498,7 @@ class StreamlitSidebarSection(_PruneNone):
 
 class StreamlitModeSection(_PruneEmpty):
     """``[theme.light]`` or ``[theme.dark]`` — overrides for one mode."""
-    _config = modict.config(require_all="never")
+    _config = modict.config(default_required="never")
 
     primaryColor: str | None = None
     backgroundColor: str | None = None

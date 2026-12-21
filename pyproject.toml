@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,11 +7,11 @@ name = "st-components"
 version = "0.5.1"
 description = "React-style stateful components for Streamlit"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = "MIT"
 dependencies = [
-    "streamlit>=1.56.0",
-    "modict>=0.4.18",
+    "streamlit>=1.68.0,<2",
+    "modict>=0.5.0,<0.6",
     "toml",
 ]
 
@@ -19,9 +19,9 @@ dependencies = [
 dev = ["pytest", "ruff"]
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py311"
 src = ["st_components"]
-include = ["st_components/**/*.py"]
+include = ["st_components/**/*.py", "examples/**/*.py"]
 
 [tool.ruff.lint]
 select = ["E", "F"]

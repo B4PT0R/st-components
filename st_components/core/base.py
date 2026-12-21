@@ -12,6 +12,8 @@ Internal:
     _as_tuple, _auto_key_children — child normalization helpers.
 """
 import itertools
+from contextlib import contextmanager
+from copy import deepcopy
 
 from modict import MISSING
 
@@ -29,7 +31,9 @@ from .errors import (
 from .context import KEY, set_context
 from .models import ElementFiber, ElementState, Fiber, HookSlot, Props, State
 from .refs import bind_ref
-from .store import _cleanup_effect_slots, fibers, register_component, track_rendered_fiber, unregister_component
+from .store import (
+    fibers, mount_fiber, reconcile_node, register_component, track_rendered_fiber, unmount_fiber, unregister_component,
+)
 
 _component_counter = itertools.count()
 
@@ -66,6 +70,15 @@ def render_to_element(obj, index=0, _depth=0):
             )
         return render_to_element(obj.render(), index, _depth + 1)
     return Value(key=f"value_{index}", value=obj)
+
+
+def _resolve_children(result):
+    """Skip empty results without shifting the keys of later siblings."""
+    if result is None:
+        return []
+    children = _as_tuple(result)
+    _auto_key_children(children)
+    return [render_to_element(child, index) for index, child in enumerate(children) if child is not None]
 
 
 def render(obj):
@@ -132,6 +145,8 @@ class Component:
                 elif issubclass(attr, Props) and attr is not Props:
                     cls.__props_class__ = attr
 
+    _parent_props: Props | None = None
+
     def __init__(self, *children, **props):
         props_cls = getattr(type(self), "__props_class__", Props)
         self.props = props_cls(props)
@@ -140,22 +155,34 @@ class Component:
             _auto_key_children(self.props.children)
         self._state = None  # created lazily by _ensure_initial_state()
         self._component_id = f"{type(self).__name__}:{next(_component_counter)}"
+        # Streamlit re-executes class definitions. Object identity would remount
+        # every script-defined class, even when the declaration is unchanged.
+        kind = "element" if isinstance(self, Element) else "component"
+        self._node_type = f"{kind}:{type(self).__module__}.{type(self).__qualname__}"
         self._fiber_key = None
         self._hook_index = 0
         self._pending_hook_effects = {}
+        self._pending_previous = []
+        self._render_failed = False
         self._decorate_render()
 
     def _ensure_initial_state(self):
         """Lazily create the initial state object.  Skipped when the component
         will re-attach to an existing fiber (the common case on re-render)."""
         if self._state is None:
-            initial_cls = getattr(type(self), "__initial_state_class__", None)
-            self._state = initial_cls() if initial_cls is not None else State()
+            self._state = self._state_for_mount()
         return self._state
+
+    def _state_for_mount(self):
+        """Keep constructor defaults separate from live state on a later remount."""
+        if self._state is None:
+            initial_cls = getattr(type(self), "__initial_state_class__", State)
+            return initial_cls()
+        return deepcopy(self._state)
 
     @property
     def is_mounted(self):
-        return self._fiber_key is not None and self._fiber_key in fibers()
+        return self.fiber is not None
 
     def component_did_mount(self):
         """Called once after the component's fiber is first created."""
@@ -173,7 +200,12 @@ class Component:
                 f"Cannot mount {type(self).__name__} (key={self.key!r}) — it is already mounted at {self._fiber_key!r}."
             )
         register_component(self._component_id, self)
-        fibers()[self._fiber_key] = Fiber(state=self._ensure_initial_state(), component_id=self._component_id, previous_state=None)
+        fiber = Fiber(
+            node_type=self._node_type,
+            state=self._state_for_mount(),
+            component_id=self._component_id,
+        )
+        mount_fiber(self._fiber_key, fiber)
         self.component_did_mount()
 
     def unmount(self):
@@ -182,13 +214,12 @@ class Component:
             raise NotMountedError(
                 f"Cannot unmount {type(self).__name__} (key={self.key!r}) — it is not currently mounted."
             )
-        unregister_component(self.fiber.component_id)
-        del fibers()[self._fiber_key]
-        self.component_did_unmount()
+        unmount_fiber(self._fiber_key, self)
 
     @property
     def fiber(self):
-        return fibers().get(self._fiber_key) if self._fiber_key else None
+        fiber = fibers().get(self._fiber_key) if self._fiber_key else None
+        return fiber if fiber is not None and fiber.node_type == self._node_type else None
 
     @property
     def key(self):
@@ -208,6 +239,8 @@ class Component:
     @children.setter
     def children(self, value):
         self.props.children = list(value)
+        if self._parent_props is not None:
+            self._parent_props.children = self.props.children
 
     def _make_state(self, data):
         """Coerce *data* to the component's State class (dict or State instance)."""
@@ -297,10 +330,34 @@ class Component:
             self.state.update(**{state_key: value})
         return sync
 
-    def _begin_hook_cycle(self):
-        """Reset hook index before render — hooks will be consumed in order."""
+    @contextmanager
+    def _hook_cycle(self):
+        """Freeze hook order only after a complete render, including zero hooks."""
         self._hook_index = 0
-        self._pending_hook_effects = {}
+        self._pending_hook_effects.clear()
+        self._render_failed = True
+        fiber = self.fiber
+        try:
+            yield
+            if self._hook_index != len(fiber.hooks):
+                self._hook_count_error(len(fiber.hooks))
+            for ref, value in self._pending_previous:
+                ref.current = value
+            fiber.hooks_committed = True
+            self._render_failed = False
+        finally:
+            self._pending_previous.clear()
+            if self._render_failed:
+                self._pending_hook_effects.clear()
+                if not fiber.hooks_committed:
+                    fiber.hooks.clear()
+
+    def _hook_count_error(self, expected):
+        raise HookOrderError(
+            f"Hook count changed for {type(self).__name__}: "
+            f"expected {expected} hooks, got {self._hook_index}. "
+            "Hooks must be called in the same order and quantity on every render."
+        )
 
     def _claim_hook_slot(self, kind):
         """Return (index, HookSlot) for the next hook call, validating order."""
@@ -316,6 +373,8 @@ class Component:
         self._hook_index += 1
 
         if index == len(hooks):
+            if self.fiber.hooks_committed:
+                self._hook_count_error(len(hooks))
             slot = HookSlot(kind=kind)
             hooks.append(slot)
             return index, slot
@@ -335,43 +394,36 @@ class Component:
         _, slot = self._claim_hook_slot(kind)
         return slot
 
-    def _queue_hook_effect(self, index, effect):
-        """Schedule an effect to run after the current render completes."""
-        self._pending_hook_effects[index] = effect
+    def _queue_hook_effect(self, index, effect, deps):
+        self._pending_hook_effects[index] = (effect, deps)
 
     def _flush_hook_effects(self):
-        """Execute pending effects: run cleanups, then effects, store new cleanups."""
-        if not self.is_mounted:
+        """Run independent effects even if a sibling fails. Retry failed slots next render."""
+        if not self._pending_hook_effects or not self.is_mounted:
             return
-        for index, effect in self._pending_hook_effects.items():
+        pending, self._pending_hook_effects = self._pending_hook_effects, {}
+        first_error = None
+        for index, (effect, deps) in pending.items():
             slot = self.fiber.hooks[index]
-            if slot.cleanup is not None:
-                slot.cleanup()
-                slot.cleanup = None
-            cleanup = effect()
-            if cleanup is not None and not callable(cleanup):
-                raise StcTypeError(
-                    f"use_effect() cleanup must be callable or None, "
-                    f"got {type(cleanup).__name__!r}. "
-                    f"Return a callable from your effect function, or return None."
-                )
-            slot.cleanup = cleanup
-        self._pending_hook_effects.clear()
-
-    def _cleanup_hook_effects(self):
-        """Run all effect cleanups (called on unmount)."""
-        if self.fiber is not None:
-            _cleanup_effect_slots(self.fiber.hooks)
-
-    def _end_hook_cycle(self):
-        """Verify hook count matches previous render — detect conditional hooks."""
-        if self.is_mounted and self._hook_index != len(self.fiber.hooks):
-            raise HookOrderError(
-                f"Hook count changed for {type(self).__name__}: "
-                f"expected {len(self.fiber.hooks)} hooks, got {self._hook_index}. "
-                f"Hooks must be called in the same order and quantity on every render — "
-                f"do not place hooks inside conditions or loops."
-            )
+            previous_cleanup = slot.cleanup
+            slot.cleanup = None
+            slot.initialized = False
+            try:
+                if previous_cleanup is not None:
+                    previous_cleanup()
+                cleanup = effect()
+                if cleanup is not None and not callable(cleanup):
+                    raise StcTypeError(
+                        f"use_effect() cleanup must be callable or None, got {type(cleanup).__name__!r}."
+                    )
+                slot.cleanup = cleanup
+                slot.deps = deps
+                slot.initialized = True
+            except Exception as exc:
+                if first_error is None:
+                    first_error = exc
+        if first_error is not None:
+            raise first_error
 
     def __repr__(self):
         cls = type(self).__name__
@@ -397,7 +449,7 @@ class Component:
             raise AttributeError(name)
 
     def __call__(self, *children):
-        self.props.children = list(children)
+        self.children = children
         _auto_key_children(self.props.children)
         return self
 
@@ -408,9 +460,13 @@ class Component:
 
     def _apply_overrides(self):
         """Apply fiber overrides (from callbacks) to this instance's props."""
+        if self._parent_props is not None:
+            self.props, self._parent_props = self._parent_props, None
         overrides = self.fiber.overrides if self.fiber else None
         if overrides is None:
             return
+        self._parent_props = self.props
+        self.props = self.props.copy()
         props_ov = overrides.get("props")
         if props_ov:
             self.props.update(props_ov)
@@ -419,26 +475,32 @@ class Component:
             self.props.children = list(children_ov)
             _auto_key_children(self.props.children)
 
-    def _render_component_body(self, render_func):
-        """Core render pipeline: mount/reattach fiber, run hooks, resolve children to Elements."""
-        _auto_key_children([self])
-        self._fiber_key = KEY(self.key)
-        bind_ref(self, self._fiber_key, "component")
-        if not self.is_mounted:
+    def _prepare_fiber(self, path):
+        """Reconcile the path before mounting, attaching refs or reading overrides."""
+        reconcile_node(path, self._node_type)
+        self._fiber_key = path
+        element = isinstance(self, Element)
+        bind_ref(self, path, "element" if element else "component")
+        fiber = self.fiber
+        if fiber is None:
             self.mount()
-        if self.fiber.component_id != self._component_id:
-            unregister_component(self.fiber.component_id)
-            self.fiber.component_id = self._component_id
-        register_component(self._component_id, self)
+        elif element:
+            from .access import widget_key
+            fiber.widget_key = widget_key(path)
+        else:
+            if fiber.component_id != self._component_id:
+                unregister_component(fiber.component_id)
+                fiber.component_id = self._component_id
+            register_component(self._component_id, self)
         self._apply_overrides()
-        track_rendered_fiber(self._fiber_key)
-        with set_context(key=self.key, component=self):
-            self._begin_hook_cycle()
-            raw_children = _as_tuple(render_func())
-            _auto_key_children(raw_children)
-            children = [render_to_element(child, i) for i, child in enumerate(raw_children)]
-            self._end_hook_cycle()
-            return Anchor(key=self.key)(*children)
+        track_rendered_fiber(path)
+
+    def _render_component_body(self, render_func):
+        """Mount or reattach, run hooks, then resolve children to Elements."""
+        _auto_key_children([self])
+        self._prepare_fiber(KEY(self.key))
+        with set_context(key=self.key, component=self), self._hook_cycle():
+            return Anchor(key=self.key)(*_resolve_children(render_func()))
 
     def _render_decorator(self, render_func):
         """Build the decorated render function for Component (fiber + context + hooks)."""
@@ -515,13 +577,6 @@ class Element(Component):
         # Elements always need their state (it holds output/handle), but defer
         # to _ensure_initial_state which uses __initial_state_class__ = ElementState
 
-    @property
-    def is_mounted(self):
-        return (
-            self._fiber_key is not None
-            and isinstance(fibers().get(self._fiber_key), ElementFiber)
-        )
-
     def _st_props(self, *element_specific):
         """Build the kwargs dict for the underlying ``st.*`` call.
 
@@ -555,35 +610,32 @@ class Element(Component):
                 f"Cannot mount {type(self).__name__} (key={self.key!r}) — it is already mounted at {self._fiber_key!r}."
             )
         from .access import widget_key
-        fibers()[self._fiber_key] = ElementFiber(
+        fiber = ElementFiber(
+            node_type=self._node_type,
             path=self._fiber_key,
             widget_key=widget_key(self._fiber_key),
-            state=self._ensure_initial_state(),
+            state=self._state_for_mount(),
         )
+        mount_fiber(self._fiber_key, fiber)
 
     def _current_output(self):
         """Read the current widget value from session_state and apply get_output()."""
-        wk = self.fiber.widget_key if self.fiber else None
+        fiber = self.fiber
+        wk = fiber.widget_key if fiber else None
         raw = _bridge.get_widget_value(wk) if wk else None
         return self.get_output(raw)
+
+    def _output_after_render(self):
+        """By default, rendering and callbacks both read the current widget state."""
+        return self._current_output()
 
     def _render_decorator(self, render_func):
         def decorated():
             import streamlit as st
-            from .access import widget_key
             from .style import compile_style, style_scope_key
             _auto_key_children([self])
             element_path = KEY(self.key)
-            self._fiber_key = element_path
-            bind_ref(self, element_path, "element")
-
-            if not self.is_mounted:
-                self.mount()
-            else:
-                self.fiber.widget_key = widget_key(element_path)
-
-            self._apply_overrides()
-            track_rendered_fiber(element_path)
+            self._prepare_fiber(element_path)
 
             # `style` lives in self.props (so fiber overrides can target it)
             # but is filtered out by ``_st_props`` / ``widget_props`` before
@@ -591,15 +643,13 @@ class Element(Component):
             style = self.props.get("style")
 
             def _run():
-                self._begin_hook_cycle()
-                result = render_func()
-                if result is not None:
-                    raise RenderError(
-                        f"{type(self).__name__}.render() must return None, got {type(result).__name__!r}. "
-                        f"Elements render imperatively via st.* calls — "
-                        f"return value is ignored. Remove the return statement or use render(child) for sub-elements."
-                    )
-                self._end_hook_cycle()
+                with self._hook_cycle():
+                    result = render_func()
+                    if result is not None:
+                        raise RenderError(
+                            f"{type(self).__name__}.render() must return None, got {type(result).__name__!r}. "
+                            "Elements render imperatively via st.* calls."
+                        )
                 self._flush_hook_effects()
                 # Defensive: re-enter _writable around the final output assignment.
                 # The outer with block already un-froze state, but render_func()
@@ -607,7 +657,7 @@ class Element(Component):
                 # hook effect, or through a fiber-override mechanism), in which
                 # case the new instance is freshly frozen.
                 with self.state._writable():
-                    self.state.output = self._current_output()
+                    self.state.output = self._output_after_render()
 
             with set_context(key=self.key, component=self):
                 with self.state._writable():

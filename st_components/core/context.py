@@ -3,7 +3,7 @@ Centralized render context — ContextOrchestrator + Context modict.
 
 The :class:`Context` modict defines the schema, types, defaults, and stores
 the actual stacks.  The :class:`ContextOrchestrator` wraps it with push/pop/
-current helpers and session_state persistence.
+current helpers scoped to the current execution.
 
 The modict config on Context controls admissibility of keys:
 
@@ -19,10 +19,10 @@ initial state on ``reset()``::
         callback: list[CallbackState] = modict.factory(lambda: [CallbackState()])  # one default
 """
 from contextlib import contextmanager
+from contextvars import ContextVar
+from functools import wraps
 
 from modict import modict
-
-from . import _session as ss
 
 
 # ── Data models ──────────────────────────────────────────────────────────────
@@ -43,10 +43,11 @@ class Context(modict):
     The modict ``_config`` controls whether unknown keys are accepted::
 
         class StrictContext(Context):
-            _config = modict.config(require_all="never", extra="forbid")
+            _config = modict.config(default_required="never", extra="forbid")
             # only declared fields are valid in set_context()
     """
-    _config = modict.config(require_all="never")
+    # Components and provider values must retain their identity across scopes.
+    _config = modict.config(default_required="never", auto_convert=False)
 
     key: list = modict.factory(list)
     component: list = modict.factory(list)
@@ -65,7 +66,7 @@ class CurrentContext(modict):
         c.key_stack    # ["app", "dashboard", "panel"]
         c.element_path # "app.dashboard.panel"
     """
-    _config = modict.config(require_all="never")
+    _config = modict.config(default_required="never")
 
 
 # ── Orchestrator ─────────────────────────────────────────────────────────────
@@ -73,7 +74,8 @@ class CurrentContext(modict):
 class ContextOrchestrator:
     """Wraps a :class:`Context` modict with push/pop/current operations.
 
-    The Context instance lives in session_state and is cached locally.
+    Each execution owns its stacks. Copied contexts inherit the active values
+    until a write replaces a stack, keeping component identities intact.
     On ``reset()``, a fresh Context is created from the class defaults.
 
     Parameters
@@ -82,65 +84,75 @@ class ContextOrchestrator:
         The modict class to use as schema and storage.
     """
 
-    __slots__ = ("_cache", "_cls")
+    __slots__ = ("_active", "_cls")
 
     def __init__(self, context_class=Context):
-        object.__setattr__(self, "_cache", None)
-        object.__setattr__(self, "_cls", context_class)
+        self._cls = context_class
+        self._active: ContextVar[Context | None] = ContextVar("stc_context", default=None)
 
     def _context(self) -> Context:
-        """Return the live Context modict (cached)."""
-        cached = self._cache
-        if cached is not None:
-            return cached
-        c = ss.get_or_init(ss.RUNTIME, self._cls)
-        object.__setattr__(self, "_cache", c)
-        return c
-
-    def _invalidate(self):
-        object.__setattr__(self, "_cache", None)
+        current = self._active.get()
+        if current is None:
+            current = self._cls()
+            self._active.set(current)
+        return current
 
     def reset(self):
-        """Replace the context with a fresh instance (defaults from schema)."""
-        ss.put(ss.RUNTIME, self._cls())
-        self._invalidate()
-
-    # ── Stack operations ─────────────────────────────────────────────────
+        """Start a fresh render with schema defaults in this execution only."""
+        self._active.set(self._cls())
 
     def push(self, name: str, value):
-        """Push *value* onto the named stack."""
-        ctx = self._context()
-        stack = ctx.get(name)
-        if isinstance(stack, list):
-            stack.append(value)
-        else:
-            ctx[name] = [value]
+        self.replace(name, [*self._context().get(name, []), value])
 
     def pop(self, name: str):
-        """Pop the top value from the named stack."""
         stack = self._context().get(name)
-        return stack.pop() if isinstance(stack, list) and stack else None
+        if not stack:
+            return None
+        self.replace(name, stack[:-1])
+        return stack[-1]
 
     def current(self, name: str, default=None):
-        """Return the current (top) value, or *default*."""
         stack = self._context().get(name)
-        return stack[-1] if isinstance(stack, list) and stack else default
+        return stack[-1] if stack else default
 
     def replace(self, name: str, values: list) -> list:
-        """Replace an entire stack.  Returns the previous content."""
-        ctx = self._context()
-        previous = ctx.get(name, [])
-        ctx[name] = list(values)
-        return previous if isinstance(previous, list) else []
+        current = self._context()
+        updated = current.copy()
+        updated[name] = list(values)
+        self._active.set(updated)
+        return list(current.get(name, []))
 
     def stack(self, name: str) -> list:
-        """Return a reference to the named stack (created if absent)."""
-        ctx = self._context()
-        s = ctx.get(name)
-        if not isinstance(s, list):
-            s = []
-            ctx[name] = s
-        return s
+        """Return a snapshot so callers cannot mutate an inherited stack."""
+        return list(self._context().get(name, []))
+
+    @contextmanager
+    def scope(self, values, keys=None):
+        # copy_context() shares values by reference. Never mutate inherited lists.
+        updated = self._context().copy()
+        if keys is not None:
+            updated["key"] = list(keys)
+        for name, value in values.items():
+            updated[name] = [*updated.get(name, []), value]
+        token = self._active.set(updated)
+        try:
+            yield
+        finally:
+            self._active.reset(token)
+
+    def bind(self, fn):
+        """Restore the parent stacks when Streamlit invokes a fragment later."""
+        parent = self._context()
+
+        @wraps(fn)
+        def bound(*args, **kwargs):
+            token = self._active.set(parent)
+            try:
+                return fn(*args, **kwargs)
+            finally:
+                self._active.reset(token)
+
+        return bound
 
     def snapshot(self) -> dict[str, object]:
         """Return ``{name: top_value}`` for every non-empty named stack.
@@ -167,9 +179,6 @@ def _reset_runtime_context():
 
 # ── Public API ───────────────────────────────────────────────────────────────
 
-_UNSET = object()
-
-
 @contextmanager
 def set_context(**kwargs):
     """Push values onto named context stacks for the duration of the block.
@@ -183,43 +192,17 @@ def set_context(**kwargs):
 
     ``callback`` dicts are auto-wrapped in :class:`CallbackState`.
     """
-    keys_val = kwargs.pop("keys", _UNSET)
-    key_val = kwargs.pop("key", _UNSET)
-
-    prev_keys = None
-    pushed_key = False
-    pushed = []
-
-    try:
-        if keys_val is not _UNSET:
-            prev_keys = list(ctx.stack("key"))
-            ctx.replace("key", list(keys_val))
-
-        if key_val is not _UNSET:
-            ctx.push("key", key_val)
-            pushed_key = True
-
-        for name, value in kwargs.items():
-            if name == "callback" and isinstance(value, dict) and not isinstance(value, CallbackState):
-                value = CallbackState(value)
-            ctx.push(name, value)
-            pushed.append(name)
-
+    keys = kwargs.pop("keys", None)
+    if isinstance(kwargs.get("callback"), dict) and not isinstance(kwargs["callback"], CallbackState):
+        kwargs["callback"] = CallbackState(kwargs["callback"])
+    with ctx.scope(kwargs, keys):
         yield
-
-    finally:
-        for name in reversed(pushed):
-            ctx.pop(name)
-        if pushed_key:
-            ctx.pop("key")
-        if prev_keys is not None:
-            ctx.replace("key", prev_keys)
 
 
 def get_context() -> CurrentContext:
     """Return a snapshot of all active context stacks."""
     snap = ctx.snapshot()
-    key_stack = list(ctx.stack("key"))
+    key_stack = ctx.stack("key")
     callback = snap.get("callback")
     snap["key_stack"] = key_stack
     snap["element_path"] = (
@@ -235,11 +218,8 @@ def get_context() -> CurrentContext:
 @contextmanager
 def context_value_scope(context, value):
     """Push a provider value onto the context's stack."""
-    ctx.push(context._id, value)
-    try:
+    with ctx.scope({context._id: value}):
         yield value
-    finally:
-        ctx.pop(context._id)
 
 
 def get_context_value(context):
@@ -251,7 +231,7 @@ def get_context_value(context):
 
 def get_key_stack():
     """Return a copy of the current key stack (list of ancestor keys)."""
-    return list(ctx.stack("key"))
+    return ctx.stack("key")
 
 
 def get_active_page_namespace():

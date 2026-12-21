@@ -13,7 +13,7 @@ from st_components.elements import (
     button, caption, columns, container, divider, markdown, text_input,
 )
 
-from examples._source import source_view
+from examples._source import excerpt, source_view
 
 
 # ---------------------------------------------------------------------------
@@ -102,7 +102,7 @@ class DescendantsDemo(stc.Component):
         return container(key="sec", border=True)(
             markdown(key="title")("### 3. Descendant selectors"),
             caption(key="desc")(
-                "Nested keys without `&` are treated as descendants. "
+                "Use `&` followed by a space and a selector to target descendants. "
                 "Useful when a Streamlit widget has a deep DOM and you need to "
                 "reach a specific inner element."
             ),
@@ -236,9 +236,65 @@ class StylesDemo(stc.Component):
             ),
             divider(key="d1"),
             SimplePropsDemo(key="simple"),
+            excerpt(
+                "card_code",
+                "The container applies these properties to its default slot.",
+                """
+                container(key="card", style={
+                    "backgroundColor": "#f0f9ff",
+                    "padding": "1rem",
+                    "borderRadius": "12px",
+                    "border": "1px solid #93c5fd",
+                })(markdown(key="body")("**This card** is a `container` styled inline."))
+                """,
+            ),
             PseudoClassesDemo(key="pseudo"),
+            excerpt(
+                "hover_code",
+                "Target the button itself for hover and the input wrapper for focus.",
+                """
+                button(key="primary", type="primary", style={
+                    "button": {"&:hover": {
+                        "transform": "scale(1.05)",
+                        "transition": "transform 0.15s ease-in-out",
+                    }},
+                })("Hover me — I scale")
+
+                text_input(key="search", style={
+                    "input": {"&:focus-within": {"boxShadow": "0 0 0 3px rgba(59, 130, 246, 0.4)"}},
+                })("Search")
+                """,
+            ),
             DescendantsDemo(key="descendants"),
+            excerpt(
+                "desc_code",
+                "Inside the callout, `& p` selects paragraphs and `& strong` selects bold text.",
+                """
+                container(key="callout", style={
+                    "& p": {"color": "#78350f", "marginBottom": "0.25rem"},
+                    "& strong": {"color": "#92400e"},
+                })(markdown(key="body")("**Heads up:** a styled paragraph."))
+                """,
+            ),
             ReusableDemo(key="reusable"),
+            excerpt(
+                "tag_code",
+                "In `Tag.render` the color prop selects a palette. The body slot draws the pill around "
+                "the label.",
+                """
+                palette = self.PALETTE.get(self.props.get("color"), self.PALETTE["blue"])
+                markdown(key="tag", style={
+                    "body": {
+                        "display": "inline-block",
+                        "backgroundColor": palette["bg"],
+                        "padding": "0.25rem 0.75rem",
+                        "borderRadius": "999px",
+                    },
+                    "color": palette["fg"],
+                })(self.children[0])
+                """,
+                'Tag(key="t1", color="green")("Stable")',
+            ),
             source_view(__file__),
         )
 

@@ -101,7 +101,7 @@ class LocalStore(modict):
         prefs = local_storage("prefs", UserPrefs)
         prefs.theme = "dark"   # queues a write
     """
-    _config = modict.config(require_all="never")
+    _config = modict.config(default_required="never")
 
     def __init__(self, *args, _namespace=None, **kwargs):
         super().__init__(*args, **kwargs)

@@ -3,10 +3,7 @@ Reusable data visualization components.
 
 Demonstrates:
 - Typed Props for component interfaces
-- _default_output_prop pattern
 - Composition of elements into domain-specific widgets
-- use_context to read ambient config
-- sync_state for concise callbacks
 """
 import st_components as stc
 from st_components.elements import (
@@ -35,7 +32,7 @@ class StatCard(stc.Component):
 
 
 class StatsRow(stc.Component):
-    """A horizontal row of StatCards — pass stats as children or via props."""
+    """Render one StatCard for each entry in the stats prop."""
 
     class StatsRowProps(stc.Props):
         stats: list = []

@@ -7,17 +7,19 @@ context providers, multipage routing, and the full Streamlit widget catalog.
 Quick start::
 
     import st_components as stc
-    from st_components.elements import text_input, button, container
+    from st_components.elements import text_input, button, container, metric
 
     class Counter(stc.Component):
         class CounterState(stc.State):
             count: int = 0
 
+        def increment(self):
+            self.state.count += 1
+
         def render(self):
-            self.state.count += int(self.props.get("step", 1))
             return container(key="box")(
-                text_input(key="label", value=str(self.state.count))("Count"),
-                button(key="inc", on_click=lambda: None)("+1"),
+                metric(key="label", label="Count", value=self.state.count),
+                button(key="inc", on_click=self.increment)("+1"),
             )
 
     stc.App(Counter(key="counter"), page_title="Demo").render()
@@ -33,7 +35,7 @@ Functional style::
 from importlib.metadata import PackageNotFoundError, version as _package_version
 from pathlib import Path
 
-import toml
+import tomllib
 
 from .core import (
     App,
@@ -81,8 +83,8 @@ def _resolve_version():
     pyproject = Path(__file__).resolve().parent.parent / "pyproject.toml"
     if pyproject.is_file():
         try:
-            return toml.loads(pyproject.read_text(encoding="utf-8"))["project"]["version"]
-        except Exception:
+            return tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]["version"]
+        except (OSError, ValueError, KeyError):
             pass
     try:
         return _package_version("st-components")
