@@ -11,19 +11,18 @@ Instead of thinking your components as **functions**,  rendering immediately whe
 ```python
 import streamlit as st
 
-if "greeted_name" not in st.session_state:
-    st.session_state.greeted_name = ""
+if "count" not in st.session_state:
+    st.session_state.count=0
 
-def greet():
-    st.session_state.greeted_name = st.session_state.name_input
+def increment():
+    st.session_state.count+=1
 
 st.header("Demo App")
 with st.container(key="pannel", border=True):
-    name = st.text_input(key="name_input", label="Enter your name:")
-    if name:
-        st.button("Show greetings!", key="greet", on_click=greet)
-    if st.session_state.greeted_name:
-        st.markdown(f"Hello {st.session_state.greeted_name}!")
+    st.button(f"Clicked {st.session_state.count} times", key="button", on_click=increment)
+    if st.session_state.count == 10:
+        st.markdown("Congratulations! You clicked 10 times. Reinitializing the counter.")
+        st.session_state.count=0
 ```
 
 In `st-components`, you think of components as nested **objects**, each with a **render** method returning the widgets it should show on screen, and who manage their **state** and logic internally via **events callbacks**. For those who already know React, it should sound quite familiar:
@@ -36,25 +35,32 @@ class Demo(Component):
 
     def __init__(self, **props):
         super().__init__(**props)
-        self.state = dict(name="", greeted_name="")
+        self.state = dict(count=0)
 
-    def greet(self):
-        self.state.greeted_name = self.state.name
+    def increment(self):
+        self.state.count+=1
+        if self.state.count==10:
+            self.pannel.placeholder(
+                markdown(key="m", body="Congratulations! You clicked 10 times. Reinitializing the counter.")
+            )
+            self.state.count=0
+        else:
+            self.pannel.placeholder.reset()
+
 
     def render(self):
         return (
             header(key="h")("Demo App"),
             container(key="pannel", border=True)(
-                text_input(key="name_input", label="Enter your name:", on_change=self.sync_state("name")),
-                button(key="greet", label="Show greetings!", on_click=self.greet) if self.state.name else None,
-                markdown(key="m")(f"Hello {self.state.greeted_name}!") if self.state.greeted_name else None,
+                button(key="button", label=f"Clicked {self.state.count} times", on_click=self.increment),
+                fragment(key="placeholder")
             )
         )
 
 App(Demo(key="demo")).render()
 ```
 
-Admittedly, the second is a bit more verbose, so it's probably not that suitable for beginners. But it's much more powerful when it comes to turn components into stateful, reusable and composable building blocks, handling their own state and logic internally.
+Admittedly, the second is a bit more frontend in spirit, and probably not that suitable for Streamlit beginners. But it's much more powerful when it comes to turn components into stateful, reusable and composable building blocks, handling their own state and logic internally.
 
 Notice the contrast: the vanilla version requires global `st.session_state` init guards, string-based key references (`st.session_state.name_input`), and a standalone callback. The component version keeps state local, callbacks are methods, and everything is encapsulated.
 
@@ -123,7 +129,7 @@ Plain Streamlit is fast to start with, low effort for good results, but more sop
 - One `st.session_state` to do it all... state data is centralized and doesn't live close to where it's used.
 - UI structure gets easily mixed with logic and data processing, dependant on script order/conditions/rerun logic, which can be harder to reason about in complex scenarios.
 - Streamlit's contraint on absolute widget keys makes achieving fully autonomous reusable blocks pretty tough (requires careful st.session_state management, and to automate key prefixing to avoid namespace collisions when duplicating a same block)
-- Reactive logic can live both in-line and in callbacks, with slightly different behaviour, leading to subtle timing issues
+- Reactive logic can live both in-line and in callbacks, with different timing behaviour, leading to subtle issues
 
 `st-components` gives you a more explicit structure:
 
@@ -133,7 +139,8 @@ Plain Streamlit is fast to start with, low effort for good results, but more sop
 - Keys stay purely local (only unique among siblings) — or auto-generated
 - The framework derives full tree paths automatically from the actual nesting of components
 - Using multiple instances of a same component becomes trivial
-- **Fine-grained re-rendering**: the `fragment` element lets you scope Streamlit fragment boundaries to any subtree — nested fragments re-render independently, giving you precise control over what refreshes and when
+- You get most of React goodies out of the box : state, lifecycle, functional components, hooks...
+
 
 ## Quick Start
 
