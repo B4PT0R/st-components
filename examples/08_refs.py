@@ -5,7 +5,7 @@ Shows how to navigate the component tree and interact with any node
 via Ref objects — lightweight path-based cursors on the fiber tree.
 
 Introduces: self.ref, self.parent, self.root, attribute navigation,
-            ref.state(), ref(*children, **props), ref.reset().
+            ref.state, ref(*children, **props), ref.reset().
 """
 import st_components as stc
 from st_components.elements import (
@@ -40,8 +40,8 @@ class RelativeDemo(stc.Component):
         """Read state from children using attribute navigation."""
         self.state.snapshot = {
             "self.ref.path": self.ref.path,
-            "self.panel.name (output)": self.panel.name.state().output,
-            "self.panel.counter (count)": self.panel.counter.state().count,
+            "self.panel.name (output)": self.panel.name.state.output,
+            "self.panel.counter (count)": self.panel.counter.state.count,
             "self.parent.path": self.parent.path if self.parent else None,
         }
 
@@ -50,7 +50,7 @@ class RelativeDemo(stc.Component):
             markdown(key="h")("### 1. Navigate with attribute access"),
             markdown(key="desc")(
                 "`self.panel.name` returns a **Ref** — a lightweight cursor that "
-                "resolves to the fiber at that path. Use `.state()` to read."
+                "resolves to the fiber at that path. Use `.state` to read."
             ),
             text_input(key="name", value="Alice")("Name"),
             CounterCard(key="counter", label="Counter"),
@@ -58,8 +58,8 @@ class RelativeDemo(stc.Component):
             json(key="snap")(self.state.snapshot or {"hint": "Click inspect."}),
             code(key="c", language="python")(
                 "# Attribute navigation → Ref objects (not Components):\n"
-                "self.panel.name.state().output     # widget value\n"
-                "self.panel.counter.state().count   # component state\n"
+                "self.panel.name.state.output     # widget value\n"
+                "self.panel.counter.state.count   # component state\n"
                 "self.parent                        # Ref to parent\n"
                 "self.root                          # Ref to App"
             ),
@@ -115,7 +115,7 @@ class ExplicitRefDemo(stc.Component):
         snapshot: str = ""
 
     def read(self):
-        self.state.snapshot = f"name = {self.name_ref.state().output!r}"
+        self.state.snapshot = f"name = {self.name_ref.state.output!r}"
 
     def clear(self):
         self.name_ref.reset_widget()
@@ -137,7 +137,7 @@ class ExplicitRefDemo(stc.Component):
                 "self.name_ref = Ref()\n"
                 "text_input(key=\"name\", ref=self.name_ref)\n\n"
                 "# Later:\n"
-                "self.name_ref.state().output\n"
+                "self.name_ref.state.output\n"
                 "self.name_ref.reset_widget()"
             ),
         )
@@ -196,7 +196,7 @@ class RefsDemo(stc.Component):
                 "| `self.parent` | Ref to the parent |\n"
                 "| `self.root` | Ref to the App |\n"
                 "| `self.panel.results` | Ref to a descendant |\n"
-                "| `ref.state()` | Read the fiber state |\n"
+                "| `ref.state` | Read the fiber state |\n"
                 "| `ref(*children, **props)` | Override on the fiber |\n"
                 "| `ref.reset()` | Clear overrides |\n"
                 "| `ref.reset_widget()` | Reset an Element widget |\n"

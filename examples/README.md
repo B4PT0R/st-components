@@ -33,3 +33,4 @@ streamlit run examples/01_hello.py
 | 15 | `15_theming.py` | ThemeEditorButton, live theme customization |
 | 16 | `16_multipage/` | Router, Page, chrome wrapper, shared state, file-backed pages |
 | 17 | `17_full_data_app/` | Multipage data-science app — all features combined |
+| 18 | `18_forms_dialogs.py` | Submit a form, review edits in a dialog, save or cancel |

@@ -14,12 +14,13 @@ from st_components.utils import examples_join
 def test_examples_runner_resolves_known_example():
     assert resolve_example_module("01_hello") == "examples.01_hello"
     assert resolve_example_module("multipage") == "examples.16_multipage.app"
+    assert resolve_example_module("forms_dialogs") == "examples.18_forms_dialogs"
 
 
 def test_examples_runner_lists_expected_examples():
     names = available_examples()
     assert {name[:2] for name in names if name[:2].isdigit()} == {
-        f"{i:02}" for i in range(1, 18)
+        f"{i:02}" for i in range(1, 19)
     }
     for name in names:
         assert resolve_example_path(name).is_file()

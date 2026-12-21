@@ -2,9 +2,23 @@ from typing import Literal
 
 import streamlit as st
 
-from ...core import Element, Ref, get_key_stack, render, set_context
+from ...core import Element, Ref, render, set_context
+from ...core.context import ctx
+from ...core.rerun import check_rerun
+from ...core.store import fragment_render_cycle
 from ..factory import render_handle
 from ..prop_types import DialogWidth, DismissBehavior, Width, WidthWithoutContent
+
+
+class DialogHandle:
+    """Request a full rerun from inside a dialog callback."""
+
+    def __init__(self):
+        self._close_requested = False
+
+    def close(self) -> None:
+        """Call after updating the parent so it no longer renders this dialog."""
+        self._close_requested = True
 
 
 class dialog(Element):
@@ -35,7 +49,7 @@ class dialog(Element):
     def render(self):
         title = self.props.get("title", "")
         on_dismiss = self.props.get("on_dismiss", "ignore")
-        context_keys = get_key_stack()
+        handle = self.state.handle = DialogHandle()
         dismiss_callback = (lambda: on_dismiss()) if callable(on_dismiss) else None
 
         @st.dialog(
@@ -43,10 +57,17 @@ class dialog(Element):
             **self._st_props("title", "on_dismiss"),
             on_dismiss=dismiss_callback if callable(on_dismiss) else on_dismiss,
         )
+        @ctx.bind
         def body():
-            with set_context(keys=context_keys):
+            # Streamlit ignores rerun() inside callbacks. Consume once on the fragment rerun.
+            if handle._close_requested:
+                handle._close_requested = False
+                st.rerun()
+                return
+            with fragment_render_cycle(self._fiber_key), set_context(rerun_scope=self._fiber_key):
                 for child in self.children:
                     render(child)
+                check_rerun(scope=self._fiber_key)
 
         body()
 

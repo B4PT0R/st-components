@@ -473,7 +473,7 @@ class TestContextRefErrors:
     def test_unresolved_ref_state_raises(self):
         ref = Ref()
         with pytest.raises(UnresolvedRefError):
-            ref.state()
+            ref.state
 
     def test_unresolved_ref_parent_raises(self):
         ref = Ref()

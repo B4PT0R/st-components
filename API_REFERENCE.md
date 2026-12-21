@@ -4,6 +4,7 @@ Comprehensive reference for the `st-components` public API.
 
 ## Table of Contents
 
+- [Import Paths](#import-paths)
 - [App](#app)
 - [Component](#component)
 - [Element](#element)
@@ -33,6 +34,16 @@ Comprehensive reference for the `st-components` public API.
 [↑ Back to top](#table-of-contents)
 
 ---
+
+## Import Paths
+
+```python
+from st_components import App, Component, Ref, State, get_state
+from st_components.elements import dialog, form, form_submit_button, text_input
+from st_components.elements.layout import DialogHandle
+from st_components.builtins import Page, Router
+from st_components.core.access import widget_output
+```
 
 ## App
 
@@ -290,8 +301,8 @@ class Dashboard(Component):
 
     def capture(self):
         # Navigate to children — each returns a Ref
-        name = self.form.name.state().output     # read an element's widget value
-        count = self.counter.state().count        # read a component's state
+        name = self.form.name.state.output     # read an element's widget value
+        count = self.counter.state.count        # read a component's state
 
     def load(self):
         self.page.results(                        # override children from a callback
@@ -312,16 +323,16 @@ self.page.results     # Ref to any descendant (attribute chain)
 self["page"]["results"]  # same via __getitem__
 ```
 
-**Ref methods:**
+**Ref properties and methods:**
 
-| Method | Description |
+| Member | Description |
 |---|---|
-| `ref.state()` | Read the node's current state |
+| `ref.state` | Read the same state object as `get_state(ref)`, or `None` for an unmounted path |
 | `ref(*children, **props)` | Override children and/or props on the fiber |
 | `ref.reset()` | Clear all overrides — revert to parent-passed values |
 | `ref.reset_widget()` | Reset an Element's widget value in session_state |
 | `ref.parent` | Ref to the parent node |
-| `ref.handle` | Streamlit container handle (layout elements) |
+| `ref.handle` | Runtime handle, e.g. a container or `DialogHandle` |
 
 **Explicit `Ref()` + `ref=` prop** — use when the accessor is not an ancestor (e.g. sibling to sibling):
 
@@ -330,7 +341,7 @@ ref = Ref()
 text_input(key="name", ref=ref)("Name")
 
 # Later, in a callback:
-ref.state().output   # read the widget value
+ref.state.output   # read the widget value
 ```
 
 
@@ -338,9 +349,26 @@ ref.state().output   # read the widget value
 
 ---
 
+### Forms and dialogs
+
+In a submit callback, `self.editor.title.state.output` includes the value just submitted with the form. `widget_output(ref)` reads the raw widget value instead; it returns `modict.MISSING` for an unregistered widget and preserves `None`.
+
+Render the dialog conditionally. A button **inside** it must both clear the parent condition and request a full rerun:
+
+```python
+def dismiss(self):
+    self.state.open = False
+
+def confirm(self):
+    self.dismiss()
+    self.confirmation.handle.close()  # dialog(key="confirmation", ...)
+```
+
+Pass `on_dismiss=self.dismiss` for native dismissal: Streamlit already reruns the app in that case. `close()` defers the rerun until the dialog body resumes, before rendering children. See `examples/18_forms_dialogs.py`.
+
 ## Access API
 
-Low-level path-based state access — prefer `self.child.state()` for hierarchical access.
+Low-level path-based state access — prefer `self.child.state` for hierarchical access.
 
 | Function | Description |
 |---|---|
@@ -748,7 +776,7 @@ All Streamlit widgets are wrapped in `st_components.elements`:
 | **Layout** | `container`, `columns`, `column`, `tabs`, `tab`, `form`, `fragment`, `expander`, `popover`, `sidebar`, `bottom`, `grid`, `empty`, `dialog`, `chat_message`, `status` |
 | **Display** | `write`, `dataframe`, `table`, `metric`, `json`, `html`, `iframe`, `pdf`, `exception`, `help`, `page_link`, `logo`, `write_stream`, `skeleton` |
 | **Charts** | `area_chart`, `bar_chart`, `line_chart`, `scatter_chart`, `altair_chart`, `plotly_chart`, `vega_lite_chart`, `pydeck_chart`, `echarts_chart`, `mermaid_chart`, `pyplot`, `map`, `graphviz_chart` |
-| **Media** | `image`, `audio`, `video`, `play_audio` |
+| **Media** | `image`, `audio`, `video` |
 | **Feedback** | `success`, `info`, `warning`, `error`, `toast`, `balloons`, `snow`, `spinner`, `progress` |
 
 

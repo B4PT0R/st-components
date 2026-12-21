@@ -6,6 +6,19 @@ The format is based on Keep a Changelog, and this project uses SemVer.
 
 ## [Unreleased]
 
+### Breaking
+
+- `Ref.state` is a property. Replace `ref.state()` with `ref.state` for both explicit and navigated refs.
+
+### Added
+
+- Close a dialog from its callbacks with `ref.handle.close()` after updating parent state. See `18_forms_dialogs` (alias `forms_dialogs`).
+
+### Fixed
+
+- Refresh submitted form fields before invoking the submit callback so refs no longer return previous values.
+- Restore parent context and scope lifecycle cleanup to dialog descendants on partial reruns.
+
 ## [0.6.0] - 2026-12-21
 
 ### Fixed

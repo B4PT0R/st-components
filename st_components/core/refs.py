@@ -1,7 +1,7 @@
 """Ref system — path-based handles for navigating and mutating the component tree.
 
 A Ref points to a node (Component or Element) by its fiber path.  It supports:
-- Reading state: ``ref.state()``
+- Reading state: ``ref.state``
 - Navigating: ``ref.parent``, ``ref["child"]``, ``ref.child``
 - Overriding props/children from callbacks: ``ref(color="blue")("new child")``
 - Resetting: ``ref.reset()``, ``ref.reset_widget()``
@@ -101,6 +101,7 @@ class Ref:
 
     # ── Read ─────────────────────────────────────────────────────────────
 
+    @property
     def state(self):
         """Return the current state of the referenced node."""
         return get_state(self._require_path())
@@ -108,7 +109,7 @@ class Ref:
     @property
     def handle(self):
         """Return the Streamlit container handle, or ``None``."""
-        s = self.state()
+        s = self.state
         return getattr(s, "handle", None) if s else None
 
     # ── Navigate ─────────────────────────────────────────────────────────

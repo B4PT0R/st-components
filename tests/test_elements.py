@@ -109,7 +109,9 @@ def test_element_ref_value():
 
     assert name_ref.path == "app.form.name"
     assert name_ref.kind == "element"
-    assert name_ref.state().output == "Alice"
+    assert isinstance(Ref.state, property)
+    assert name_ref.state is get_state(name_ref)
+    assert name_ref.state.output == "Alice"
 
 
 def test_element_ref_preserves_none_widget_value():
@@ -129,7 +131,7 @@ def test_element_ref_preserves_none_widget_value():
     render(Form(key="form"))
     ctx.replace("key", [])
 
-    assert name_ref.state().output is None
+    assert name_ref.state.output is None
 
 
 def test_empty_ref_stores_placeholder_runtime():
@@ -153,7 +155,7 @@ def test_empty_ref_stores_placeholder_runtime():
     render(EmptyDemo(key="demo"))
     ctx.replace("key", [])
 
-    assert empty_ref.state().handle is placeholder
+    assert empty_ref.state.handle is placeholder
 
 
 def test_spinner_runtime_helper_uses_placeholder_ref():
@@ -270,7 +272,7 @@ def test_progress_element_ref_stores_runtime_handle():
     render(ProgressDemo(key="demo"))
     ctx.replace("key", [])
 
-    assert progress_ref.state().handle is handle
+    assert progress_ref.state.handle is handle
 
 
 def test_progress_runtime_helper_rejects_non_context_ref():
@@ -334,7 +336,7 @@ def test_container_ref_stores_delta_generator():
     render(ContainerDemo(key="demo"))
     ctx.replace("key", [])
 
-    assert container_ref.state().handle is container_obj
+    assert container_ref.state.handle is container_obj
     assert seen == ["enter", "exit"]
 
 
@@ -365,8 +367,8 @@ def test_columns_and_tabs_refs_store_runtime_handles():
     render(LayoutDemo(key="demo"))
     ctx.replace("key", [])
 
-    assert columns_ref.state().handle == column_slots
-    assert tabs_ref.state().handle == tab_slots
+    assert columns_ref.state.handle == column_slots
+    assert tabs_ref.state.handle == tab_slots
 
 
 def test_chat_message_ref_stores_delta_generator():
@@ -390,7 +392,7 @@ def test_chat_message_ref_stores_delta_generator():
     render(ChatDemo(key="demo"))
     ctx.replace("key", [])
 
-    assert message_ref.state().handle is message_obj
+    assert message_ref.state.handle is message_obj
 
 
 def test_component_ref_state():
@@ -410,7 +412,7 @@ def test_component_ref_state():
 
     assert counter_ref.path == "app.counter"
     assert counter_ref.kind == "component"
-    assert counter_ref.state().count == 3
+    assert counter_ref.state.count == 3
 
 
 def test_get_state_accepts_path_and_ref():
@@ -435,7 +437,7 @@ def test_get_state_accepts_path_and_ref():
 def test_unresolved_ref_error():
     ref = Ref()
     try:
-        ref.state().output
+        ref.state.output
     except RuntimeError as err:
         assert "unresolved" in str(err).lower()
     else:
@@ -579,7 +581,7 @@ def test_data_editor_wrapper(monkeypatch):
     ctx.replace("key", [fake_ctx("app")])
     render(TableForm(key="table"))
     assert editor_ref.path == "app.table.editor"
-    assert editor_ref.state().output == edited_rows
+    assert editor_ref.state.output == edited_rows
     assert seen == [edited_rows]
 
 
@@ -609,7 +611,7 @@ def test_chat_input_wrapper():
     ctx.replace("key", [])
 
     assert composer_ref.path == "app.thread.composer"
-    assert composer_ref.state().output == "Ship it"
+    assert composer_ref.state.output == "Ship it"
     assert seen == ["Ship it"], f"callback saw: {seen}"
 
 
@@ -644,7 +646,7 @@ def test_menu_button_wrapper():
     ctx.replace("key", [])
 
     assert action_ref.path == "app.toolbar.actions"
-    assert action_ref.state().output == "Ship"
+    assert action_ref.state.output == "Ship"
     assert seen == ["Ship"], f"callback saw: {seen}"
 
 
@@ -766,7 +768,7 @@ def test_plotly_chart_wrapper():
     ctx.replace("key", [])
 
     assert chart_ref.path == "app.dashboard.chart"
-    assert chart_ref.state().output == selection
+    assert chart_ref.state.output == selection
     assert seen == [selection], f"callback saw: {seen}"
 
 
@@ -803,7 +805,7 @@ def test_dataframe_wrapper_on_select():
     ctx.replace("key", [])
 
     assert table_ref.path == "app.dashboard.table"
-    assert table_ref.state().output == selection
+    assert table_ref.state.output == selection
     assert seen == [selection], f"callback saw: {seen}"
 
 
@@ -845,6 +847,31 @@ def test_dialog_wrapper():
     )
 
 
+def test_dialog_close_is_deferred_and_consumed_once():
+    ref = Ref()
+    bodies = []
+
+    def capture(body):
+        bodies.append(body)
+        return body
+
+    _mock_st.dialog.side_effect = lambda *a, **kw: capture
+    ctx.replace("key", [fake_ctx("app")])
+    render(dialog(key="confirm", ref=ref)(text_input(key="name")("Name")))
+    ctx.replace("key", [])
+    body, = bodies
+    assert ref.handle is ref.state.handle
+    ref.handle.close()
+    ref.handle.close()
+    _mock_st.rerun.assert_not_called()
+    body()
+    _mock_st.rerun.assert_called_once_with()
+    assert _mock_st.text_input.call_count == 1
+    body()
+    assert _mock_st.text_input.call_count == 2
+    assert _mock_st.text_input.call_args.kwargs["key"] == "app.confirm.name.raw"
+
+
 def test_write_stream_wrapper():
     stream_ref = Ref()
 
@@ -862,7 +889,7 @@ def test_write_stream_wrapper():
     ctx.replace("key", [])
 
     assert stream_ref.path == "app.demo.writer"
-    assert stream_ref.state().output == "Hello world"
+    assert stream_ref.state.output == "Hello world"
 
 
 def test_none_children_filtered_by_props_validator():

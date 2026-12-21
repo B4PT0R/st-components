@@ -23,6 +23,7 @@ EXAMPLE_MODULES = {
     "15_theming": "examples.15_theming",
     "16_multipage": "examples.16_multipage.app",
     "17_full_data_app": "examples.17_full_data_app.app",
+    "18_forms_dialogs": "examples.18_forms_dialogs",
     # Legacy aliases
     "basic": "examples.01_hello",
     "styles": "examples.05_styles",
@@ -30,6 +31,7 @@ EXAMPLE_MODULES = {
     "primitives": "examples.06_elements",
     "multipage": "examples.16_multipage.app",
     "data_dashboard": "examples.17_full_data_app.app",
+    "forms_dialogs": "examples.18_forms_dialogs",
 }
 
 

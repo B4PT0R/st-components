@@ -1,6 +1,7 @@
 """Run in a fresh interpreter because tests/conftest.py replaces Streamlit."""
 
 import inspect
+import json
 import sys
 from pathlib import Path
 from unittest.mock import patch
@@ -266,7 +267,26 @@ def check_url_update():
     assert app.query_params["tags"] == ["alpha", "beta"]
 
 
+def check_forms_dialogs():
+    path = Path(__file__).resolve().parents[1] / "examples/18_forms_dialogs.py"
+    app = AppTest.from_file(str(path)).run()
+    app.button[0].click().run()
+    assert app.caption[0].value == "Title is required."
+    app.text_input[0].set_value("Draft")
+    app.text_area[0].set_value("Notes")
+    app.button[0].click().run()
+    assert app.text_input[1].value == "Draft"
+    app.button[2].click().run()  # cancel
+    assert len(app.text_input) == 1 and json.loads(app.json[0].value) == {}
+    app.button[0].click().run()
+    app.text_input[1].set_value("Edited")
+    app.button[1].click().run()  # save
+    assert not app.exception and len(app.text_input) == 1
+    assert json.loads(app.json[0].value) == {"title": "Edited", "notes": "Notes"}
+
+
 if __name__ == "__main__":
+    check_forms_dialogs()
     check_url_update()
     check_editor_edits()
     check_fiber_identity()

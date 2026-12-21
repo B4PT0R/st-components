@@ -136,7 +136,7 @@ class PrimitivePanelValue(Component):
 
     def render(self):
         ref = self.props.get("demo_ref")
-        value = ref.state() if ref else None
+        value = ref.state if ref else None
         if value is None:
             return None
         return json(key="value")(value)
@@ -1130,7 +1130,8 @@ class DialogDemo(Component):
 
     def confirm(self):
         self.state.confirmed += 1
-        self.state.open = False
+        self.close_dialog()
+        self.widget.handle.close()
 
     def render(self):
         children = [
@@ -1181,8 +1182,8 @@ class FormDemo(Component):
     def submit(self):
         # Navigate to form children via relative ref
         self.state.submitted = {
-            "name": self.widget.name.state().output or "",
-            "notes": self.widget.notes.state().output or "",
+            "name": self.widget.name.state.output or "",
+            "notes": self.widget.notes.state.output or "",
         }
 
     def render(self):

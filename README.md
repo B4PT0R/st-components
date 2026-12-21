@@ -73,6 +73,8 @@ pip install st-components
 Streamlit runs the app. [modict](https://github.com/B4PT0R/modict) 0.5.x provides typed fields, defaults and attribute access for models such as `State` and `Props`.
 
 
+**Migrating from 0.6:** Remove the parentheses from `ref.state()` calls. For example, read `self.editor.title.state.output` in a submit callback. The property returns the live state, not a copy.
+
 ## Running an app
 
 Run it like a normal Streamlit app:
@@ -126,7 +128,7 @@ An `Element` is a render primitive.
 
 - It renders into a corresponding Streamlit widget
 - Its `render()` method returns nothing
-- The actual value of the widget, if any, lives in `st.session_state`, accessible via `self.child_key.state().output` from a parent, or `ref.state().output`.
+- The actual value of the widget, if any, lives in `st.session_state`, accessible via `self.child_key.state.output` from a parent, or `ref.state.output`.
 - You can't declare a custom state on it.
 - Every Element accepts a `style=` dict for inline styling scoped to that one instance — see [Styling](#styling).
 
@@ -281,8 +283,8 @@ class RefDemo(Component):
 
     def capture(self):
         # Navigate to children by attribute — each returns a Ref
-        name_output = self.demo.name.state().output or ""
-        count_value = self.demo.counter.state().count
+        name_output = self.demo.name.state.output or ""
+        count_value = self.demo.counter.state.count
         self.state.snapshot = f"name={name_output}, count={count_value}"
 
     def render(self):
@@ -297,7 +299,7 @@ class RefDemo(Component):
 App(RefDemo(key="refs")).render()
 ```
 
-`self.demo.name` resolves to `Ref("app.refs.demo.name")` — a lightweight path cursor. Call `.state()` to read, `ref(*children, **props)` to override, `.reset()` to clear.
+`self.demo.name` resolves to `Ref("app.refs.demo.name")` — a lightweight path cursor. Use `.state` to read, `ref(*children, **props)` to override, `.reset()` to clear.
 
 You can also create an explicit `Ref()` and pass it via the `ref=` prop — useful when the accessing component is not an ancestor (e.g. a sibling reading another sibling's state via shared parent):
 
@@ -308,7 +310,7 @@ ref = Ref()
 text_input(key="name", ref=ref)("Name")
 
 # Later, in a callback:
-ref.state().output  # read the widget value
+ref.state.output  # read the widget value
 ```
 
 ### Pattern 4: Fragments and scoped re-rendering
@@ -429,7 +431,7 @@ self.page.results     # Ref to any descendant
 self.root.other.node  # absolute path from root
 ```
 
-A `Ref` is an ephemeral cursor — it holds only a path string and reconstructs itself on every access. The fiber at that path holds the actual state. Use `ref.state()` to read, `ref(*children, **props)` to override, `ref.reset()` to clear.
+A `Ref` is an ephemeral cursor — it holds only a path string and reconstructs itself on every access. The fiber at that path holds the actual state. Use `ref.state` to read, `ref(*children, **props)` to override, `ref.reset()` to clear.
 
 ## API Reference
 
@@ -725,6 +727,7 @@ python -m st_components.examples --list
 | 15 | `15_theming` | ThemeEditorButton, live theme customization |
 | 16 | `16_multipage` | Router, Page, chrome wrapper, shared state, file-backed pages |
 | 17 | `17_full_data_app` | Multipage data-science app — all features combined |
+| 18 | `18_forms_dialogs` | Submit a form, review edits in a dialog, save or cancel |
 
 You can also run files directly: `streamlit run examples/01_hello.py`.
 
@@ -749,7 +752,7 @@ Bad:
 
 ### Do not persist state manually in `st.session_state`
 
-The framework already does that for you. Reach local state with `self.state`, and reach any child's state via attribute navigation: `self.child_key.state()`. For non-hierarchical access, use `get_state(path)`.
+The framework already does that for you. Reach local state with `self.state`, and reach any child's state via attribute navigation: `self.child_key.state`. For non-hierarchical access, use `get_state(path)`.
 
 If you need custom state shared across several components, declare it once with `app.create_shared_state("my_custom_state", State())` and consume it with `get_shared_state("my_custom_state")`.
 
@@ -769,7 +772,7 @@ Switching views here unmounts the previous subtree, runs its cleanups and mounts
 This is why component coordination should preferably use the dedicated API:
 
 - `self.state` for behavior internal to one component
-- `self.child_key.state()` to read a child's state from a callback
+- `self.child_key.state` to read a child's state from a callback
 - context for ambient values shared by one subtree
 - shared state for app-level coordination
 - explicit `Ref()` + `ref=` prop only when you need more explicit or cross-branch reachability (sibling to sibling)
