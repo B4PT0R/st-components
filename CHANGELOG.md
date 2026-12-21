@@ -4,17 +4,18 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project uses SemVer.
 
-## [Unreleased]
+## [0.7.0] - 2026-12-21
 
 ### Breaking
 
-- Keys are literal; use `modict.Path` or JSONPath strings for navigation (`$` = App). Special names now use bracket quoting in storage keys, so existing widget state for those names may reset. Requires modict 0.5.1+. Empty keys, duplicate paths and identity overrides still raise errors.
+- Keys are literal; use `modict.Path` or JSONPath strings for navigation (`$` = App). Special names now use bracket quoting in storage keys, so existing widget state for those names may reset. Requires modict 0.5.1+. Empty keys, duplicate paths and identity overrides now raise errors.
 
 - `Ref.state` is a property. Replace `ref.state()` with `ref.state` for both explicit and navigated refs.
 
 ### Added
 
 - Close a dialog from its callbacks with `ref.handle.close()` after updating parent state. See `18_forms_dialogs` (alias `forms_dialogs`).
+- Try `python -m st_components.examples 19_review_queue` to see widget values and component state follow stable keys when reordering cards.
 
 ### Fixed
 
