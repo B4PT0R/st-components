@@ -323,6 +323,8 @@ self.page.results     # Ref to any descendant (attribute chain)
 self["page"]["results"]  # same via __getitem__
 ```
 
+Prefer Python identifiers for convenient attribute access (`ref.search_box`). This is a naming convention, not a requirement: `ref[key]` accepts any non-empty string.
+
 Navigation is lazy: `hasattr` cannot tell whether a child exists. Check `ref.state is not None` for a resolved path. Use brackets for names that collide with Ref members, e.g. `ref["state"]`.
 
 `get_ref` accepts a relative string, an absolute JSONPath (`$` is the App), or a `modict.Path` (always absolute). Only single-target paths with non-empty string keys are supported. Use brackets for literal keys, including numeric strings.

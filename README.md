@@ -140,7 +140,9 @@ Any Component tree must recursively resolve into a tree of pure Elements.
 
 ### Keys
 
-Keys are non-empty **literal strings**. `self["a.b"]` selects one child; `self.a.b` selects two levels. `self.get_ref("a.b")` is relative, while `self.get_ref("$.a.b")` starts at the App. Use `self.get_ref("['a.b']")` for a literal dotted name.
+Keys can be any non-empty string. **Prefer Python identifiers** like `search_box` for easy access via `self.search_box`. For dynamic keys, keep the original string and use `self[key]`.
+
+`self["a.b"]` selects one child; `self.a.b` selects two levels. `self.get_ref("a.b")` is relative, while `self.get_ref("$.a.b")` starts at the App. Use `self.get_ref("['a.b']")` for a literal dotted name.
 
 A path can render only once per cycle; use stable item IDs instead of positions when sorting. Set `key` and `ref` on the parent, not via overrides.
 
