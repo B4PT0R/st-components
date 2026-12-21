@@ -18,7 +18,7 @@ from typing import Literal
 
 from modict import modict
 
-from .base import Anchor, Component, Element
+from .base import Component, Element
 from .errors import RouterError
 from .models import Props
 from .page import Page

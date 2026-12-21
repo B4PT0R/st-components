@@ -3,6 +3,7 @@ Tests for Component/Element mount/unmount error paths, _default_output_prop,
 Value, Anchor, and sync_state.
 """
 import pytest
+from modict import MISSING
 
 from st_components.core import Component, Element, Props, State, ctx, render, fibers
 from st_components.core.base import Anchor, Value, _as_tuple
@@ -80,7 +81,7 @@ def test_component_unmount_removes_fiber():
 # _default_output_prop
 # ---------------------------------------------------------------------------
 
-def test_default_output_prop_returns_prop_value_when_raw_is_none():
+def test_default_output_prop_returns_prop_value_when_raw_is_missing():
     class MyInput(Element):
         _default_output_prop = "value"
 
@@ -88,7 +89,18 @@ def test_default_output_prop_returns_prop_value_when_raw_is_none():
             pass
 
     elem = MyInput(key="inp", value="hello")
-    assert elem.get_output(None) == "hello"
+    assert elem.get_output(MISSING) == "hello"
+
+
+def test_default_output_prop_preserves_none_widget_value():
+    class MyInput(Element):
+        _default_output_prop = "value"
+
+        def render(self):
+            pass
+
+    elem = MyInput(key="inp", value="default")
+    assert elem.get_output(None) is None
 
 
 def test_default_output_prop_returns_raw_when_not_none():
@@ -110,7 +122,7 @@ def test_default_output_prop_none_when_no_prop_set():
             pass
 
     elem = MyInput(key="inp")
-    assert elem.get_output(None) is None
+    assert elem.get_output(MISSING) is None
 
 
 def test_default_output_prop_not_set_returns_none():

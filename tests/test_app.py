@@ -151,7 +151,7 @@ def test_theme_editor_render_reruns_app_when_local_theme_differs():
     _mock_st.rerun.reset_mock()
     App(theme=Theme(), color_mode="light")
     editor = ThemeEditor(key="editor")
-    editor._load_editor(Theme(), "")
+    editor._load_editor(Theme())
     editor.state.editor.update(primaryColor="#123456")
 
     editor.render()
@@ -197,7 +197,7 @@ def test_theme_editor_load_preserves_runtime_theme_defaults():
     )
     App(theme=theme, color_mode="dark")
     editor = ThemeEditor(key="editor")
-    editor._load_editor(theme, "")
+    editor._load_editor(theme)
 
     assert editor.state.editor.mode == "dark"
     assert editor.state.editor.primaryColor == "#abcdef"
@@ -1485,7 +1485,7 @@ def test_set_state_updates_fields_via_kwargs():
     assert state.label == "hits"  # untouched
 
 
-def test_set_state_via_ref():
+def test_set_state_via_ref_updates_to_42():
     ref = Ref()
 
     class Wrapper(Component):

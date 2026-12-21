@@ -10,9 +10,8 @@ import streamlit as st
 
 from ...core.base import Element, _auto_key_children, render as render_child
 from ...core.context import KEY, get_key_stack, set_context
-from ...core.models import ElementFiber
 from ...core.refs import bind_ref
-from ...core.store import fibers, register_component, track_rendered_fiber
+from ...core.store import track_rendered_fiber
 
 
 class fragment(Element):

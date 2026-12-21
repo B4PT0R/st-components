@@ -1,4 +1,4 @@
-from typing import Any, Literal, Sequence
+from typing import Literal, Sequence
 
 from ...core import Element, Ref
 from ...core.access import widget_key

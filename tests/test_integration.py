@@ -27,7 +27,7 @@ class TestErrorBoundary:
         errors = []
         _mock_st.error.side_effect = lambda msg, **kw: errors.append(msg)
         _mock_st.expander.return_value.__enter__ = lambda s: s
-        _mock_st.expander.return_value.__exit__ = lambda s, *a: None
+        _mock_st.expander.return_value.__exit__ = lambda s, *_: None
 
         class Broken(Component):
             def render(self):
@@ -70,7 +70,7 @@ class TestErrorBoundary:
         errors = []
         _mock_st.error.side_effect = lambda msg, **kw: errors.append(msg)
         _mock_st.expander.return_value.__enter__ = lambda s: s
-        _mock_st.expander.return_value.__exit__ = lambda s, *a: None
+        _mock_st.expander.return_value.__exit__ = lambda s, *_: None
 
         call_count = [0]
 
@@ -142,7 +142,7 @@ class TestErrorBoundary:
         _mock_st.write.side_effect = lambda v: writes.append(v)
         _mock_st.error.side_effect = lambda msg, **kw: None
         _mock_st.expander.return_value.__enter__ = lambda s: s
-        _mock_st.expander.return_value.__exit__ = lambda s, *a: None
+        _mock_st.expander.return_value.__exit__ = lambda s, *_: None
 
         class Good(Component):
             def render(self):
@@ -292,17 +292,15 @@ class TestRenderCycleRobustness:
     def test_end_cycle_runs_all_cleanups_even_if_one_raises(self):
         """If a lifecycle hook raises, other components still get processed."""
         updates = []
-        errors = []
-
         class GoodChild(Component):
-            def component_did_update(self, prev):
+            def component_did_update(self, _prev):
                 updates.append("good")
 
             def render(self):
                 return None
 
         class BadChild(Component):
-            def component_did_update(self, prev):
+            def component_did_update(self, _prev):
                 raise RuntimeError("update hook failed")
 
             def render(self):

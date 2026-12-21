@@ -112,6 +112,26 @@ def test_element_ref_value():
     assert name_ref.state().output == "Alice"
 
 
+def test_element_ref_preserves_none_widget_value():
+    name_ref = Ref()
+
+    def fake_text_input(label, key=None, value=None, **kwargs):
+        return _session_data.get(key, value)
+
+    _mock_st.text_input.side_effect = fake_text_input
+
+    class Form(Component):
+        def render(self):
+            return text_input(key="name", ref=name_ref, value="Alice")("Name")
+
+    _session_data["app.form.name.raw"] = None
+    ctx.replace("key", [fake_ctx("app")])
+    render(Form(key="form"))
+    ctx.replace("key", [])
+
+    assert name_ref.state().output is None
+
+
 def test_empty_ref_stores_placeholder_runtime():
     empty_ref = Ref()
 
@@ -878,7 +898,7 @@ def test_none_children_skipped_at_render():
     def fake_container(key=None, **kwargs):
         class ctx:
             def __enter__(self): return self
-            def __exit__(self, *a): pass
+            def __exit__(self, *_): pass
         return ctx()
 
     def fake_write(obj, **kwargs):

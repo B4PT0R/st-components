@@ -207,10 +207,10 @@ def test_component_access_nested_path():
 def test_columns_auto_wraps_with_col_keys():
     class slot_ctx:
         def __enter__(self): return self
-        def __exit__(self, *a): return False
+        def __exit__(self, *_): return False
 
     col_slots = [slot_ctx(), slot_ctx()]
-    _mock_st.columns.side_effect = lambda *a, **kw: col_slots
+    _mock_st.columns.side_effect = lambda *_, **kw: col_slots
 
     paths_seen = []
 
@@ -234,10 +234,10 @@ def test_columns_auto_wraps_with_col_keys():
 def test_columns_explicit_column_children():
     class slot_ctx:
         def __enter__(self): return self
-        def __exit__(self, *a): return False
+        def __exit__(self, *_): return False
 
     col_slots = [slot_ctx(), slot_ctx()]
-    _mock_st.columns.side_effect = lambda *a, **kw: col_slots
+    _mock_st.columns.side_effect = lambda *_, **kw: col_slots
 
     writes = []
     _mock_st.write.side_effect = lambda v: writes.append(v)

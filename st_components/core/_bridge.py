@@ -12,6 +12,7 @@ Everything else in ``core/`` accesses Streamlit only through ``_session.py``
 (for session_state persistence) — never for rendering.
 """
 import streamlit as st
+from modict import MISSING
 
 
 def write(obj):
@@ -22,6 +23,7 @@ def write(obj):
 def get_widget_value(widget_key):
     """Read a raw widget value from ``st.session_state``.
 
-    Returns ``None`` if the key is not registered.
+    Returns ``MISSING`` if the key is not registered. ``None`` is a valid
+    widget value for several Streamlit widgets and must be preserved.
     """
-    return st.session_state.get(widget_key)
+    return st.session_state.get(widget_key, MISSING)
