@@ -8,6 +8,8 @@ The format is based on Keep a Changelog, and this project uses SemVer.
 
 ### Breaking
 
+- Empty and dotted keys, duplicate render paths and identity overrides (`key`, `ref`) now raise errors. Use `get_ref("panel.name")` for dotted paths.
+
 - `Ref.state` is a property. Replace `ref.state()` with `ref.state` for both explicit and navigated refs.
 
 ### Added

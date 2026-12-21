@@ -251,3 +251,28 @@ def test_columns_explicit_column_children():
 
     App()(Root(key="root")).render()
     assert writes == ["filter content", "data content"]
+
+
+@pytest.mark.parametrize('bad', ['', 'panel.name'])
+def test_keys_are_single_path_segments(bad):
+    with pytest.raises(ValueError, match='Invalid key'):
+        container(key=bad)
+    with pytest.raises(ValueError, match='Invalid key'):
+        Ref._from_path('app')[bad]
+
+
+def test_duplicate_path_fails_before_replacing_first_node():
+    from st_components.core.errors import RenderError
+
+    with pytest.raises(RenderError, match=r'Duplicate path .*app.same'):
+        App(container(key='same'), fragment(key='same')).render()
+
+
+def test_ref_cannot_rewrite_identity():
+    from st_components.core.errors import RefError
+
+    root = container(key='panel')
+    App(root).render()
+    with pytest.raises(RefError, match='app.panel'):
+        root.ref(key='changed')
+    assert root.fiber.overrides is None

@@ -7,9 +7,17 @@ A Ref points to a node (Component or Element) by its fiber path.  It supports:
 - Resetting: ``ref.reset()``, ``ref.reset_widget()``
 """
 from .access import get_state, reset_element
-from .errors import RefError, StcTypeError, UnresolvedRefError
+from .errors import RefError, StcTypeError, StcValueError, UnresolvedRefError
 from .models import ElementFiber
 from .store import fibers
+
+
+def validate_key(key):
+    if not isinstance(key, str) or not key or "." in key:
+        raise StcValueError(
+            f"Invalid key {key!r}: use a non-empty string without dots. "
+            "For nested paths use get_ref('panel.field') or ref['panel']['field']."
+        )
 
 
 class Ref:
@@ -58,6 +66,7 @@ class Ref:
             ref["panel"]["results"]("new") # override children
         """
         path = self._require_path()
+        validate_key(key)
         return Ref._from_path(f"{path}.{key}")
 
     def __getattr__(self, name):
@@ -137,6 +146,8 @@ class Ref:
         if fiber is None:
             return self
 
+        if "key" in props or "ref" in props:
+            raise RefError(f"Cannot override key or ref on {path!r}; set them on the parent instead.")
         overrides = dict(fiber.overrides) if fiber.overrides else {}
         if props:
             overrides["props"] = {**(overrides.get("props") or {}), **props}

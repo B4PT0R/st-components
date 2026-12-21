@@ -30,7 +30,7 @@ from .errors import (
 )
 from .context import KEY, ctx, set_context
 from .models import ElementFiber, ElementState, Fiber, HookSlot, Props, State
-from .refs import bind_ref
+from .refs import bind_ref, validate_key
 from .store import (
     fibers, mount_fiber, reconcile_node, register_component, track_rendered_fiber, unmount_fiber, unregister_component,
 )
@@ -150,6 +150,8 @@ class Component:
     def __init__(self, *children, **props):
         props_cls = getattr(type(self), "__props_class__", Props)
         self.props = props_cls(props)
+        if self.props.key is not None:
+            validate_key(self.props.key)
         if children:
             self.props.children = list(children)
             _auto_key_children(self.props.children)
@@ -305,8 +307,10 @@ class Component:
             self.get_ref("panel.results")("new children")
             self.get_ref("panel.results").reset()
         """
-        from .refs import Ref
-        return Ref._from_path(f"{self._fiber_key}.{path}")
+        ref = self.ref
+        for segment in path.split("."):
+            ref = ref[segment]
+        return ref
 
     @property
     def parent(self):
@@ -477,6 +481,7 @@ class Component:
 
     def _prepare_fiber(self, path):
         """Reconcile the path before mounting, attaching refs or reading overrides."""
+        track_rendered_fiber(path)
         reconcile_node(path, self._node_type)
         self._fiber_key = path
         element = isinstance(self, Element)
@@ -493,7 +498,6 @@ class Component:
                 fiber.component_id = self._component_id
             register_component(self._component_id, self)
         self._apply_overrides()
-        track_rendered_fiber(path)
 
     def _render_component_body(self, render_func):
         """Mount or reattach, run hooks, then resolve children to Elements."""

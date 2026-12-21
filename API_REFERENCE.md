@@ -323,6 +323,8 @@ self.page.results     # Ref to any descendant (attribute chain)
 self["page"]["results"]  # same via __getitem__
 ```
 
+Navigation is lazy: `hasattr` cannot tell whether a child exists. Check `ref.state is not None` for a resolved path. Use brackets for names that collide with Ref members, e.g. `ref["state"]`.
+
 **Ref properties and methods:**
 
 | Member | Description |

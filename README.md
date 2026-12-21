@@ -138,6 +138,8 @@ Any Component tree must recursively resolve into a tree of pure Elements.
 
 ### Keys
 
+A key is one non-empty string without dots. Use `self.get_ref("panel.name")` or `self["panel"]["name"]` for a path. A path can render only once per cycle; use stable item IDs instead of positions when sorting. Set `key` and `ref` on the parent, not via overrides.
+
 Keys identify a component among its siblings.
 
 - They only need to be unique among siblings, not globally.

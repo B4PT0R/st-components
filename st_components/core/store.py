@@ -19,7 +19,7 @@ from copy import deepcopy
 from threading import Event, Lock
 
 from . import _session as ss
-from .errors import SharedStateError, StcTypeError
+from .errors import RenderError, SharedStateError, StcTypeError
 from .models import ElementFiber, Fibers, SharedStates, State
 
 
@@ -136,6 +136,8 @@ def track_rendered_fiber(fiber_key):
     cycle = _cycle.get()
     if cycle is not None:
         with cycle.lock:
+            if fiber_key in cycle.rendered:
+                raise RenderError(f"Duplicate path {fiber_key!r} in one render. Give siblings distinct keys.")
             cycle.rendered.add(fiber_key)
 
 
