@@ -20,7 +20,7 @@ from st_components.elements import (
     text_input,
 )
 
-from examples._source import source_view
+from examples._source import excerpt, source_view
 
 
 class FormsDialogsDemo(stc.Component):
@@ -29,16 +29,20 @@ class FormsDialogsDemo(stc.Component):
         saved = None
         error: str = ""
 
-    def review(self):
-        fields = self.page.editor
-        title = (fields.title.state.output or "").strip()
-        notes = (fields.notes.state.output or "").strip()
+    @staticmethod
+    def read_fields(fields):
+        return {
+            "title": (fields.title.state.output or "").strip(),
+            "notes": (fields.notes.state.output or "").strip(),
+        }
 
-        if not title:
+    def review(self):
+        draft = self.read_fields(self.page.editor)
+        if not draft["title"]:
             self.state.error = "Title is required."
             return
 
-        self.state.draft = {"title": title, "notes": notes}
+        self.state.draft = draft
         self.state.error = ""
 
     def close_dialog(self):
@@ -49,17 +53,21 @@ class FormsDialogsDemo(stc.Component):
         self.state.draft = None
 
     def save(self):
-        fields = self.page.confirm.form
-        self.state.saved = {
-            "title": (fields.title.state.output or "").strip(),
-            "notes": (fields.notes.state.output or "").strip(),
-        }
+        saved = self.read_fields(self.page.confirm.form)
+        if not saved["title"]:
+            self.page.confirm.error("Title is required.")
+            return
+
+        self.state.saved = saved
+        self.page.editor.title.reset_widget()
+        self.page.editor.notes.reset_widget()
         self.close_dialog()
 
     def render_editor(self):
+        saved = self.state.saved or {}
         return form(key="editor", clear_on_submit=False)(
-            text_input(key="title")("Title"),
-            text_area(key="notes", height=120)("Notes"),
+            text_input(key="title", value=saved.get("title", ""))("Title"),
+            text_area(key="notes", value=saved.get("notes", ""), height=120)("Notes"),
             form_submit_button(key="submit", type="primary", on_click=self.review)(
                 "Review"
             ),
@@ -82,6 +90,7 @@ class FormsDialogsDemo(stc.Component):
                     "Save"
                 ),
             ),
+            caption(key="error")(""),
             button(key="cancel", on_click=self.close_dialog)("Cancel"),
         )
 
@@ -89,14 +98,33 @@ class FormsDialogsDemo(stc.Component):
         return container(key="page")(
             markdown(key="intro")(
                 "## Forms and dialogs\n\n"
-                "The form submit callback reads fields through structural refs, then "
-                "component state decides whether the dialog is rendered. Buttons inside "
-                "the dialog close it through its handle."
+                "Enter a title and notes, then click **Review**. Edit them in the dialog. "
+                "**Save** updates both the editor and the JSON. **Cancel** discards only the dialog edits."
             ),
             self.render_editor(),
             caption(key="error")(self.state.error),
+            markdown(key="result")("### Last saved values"),
             json(key="saved", body=self.state.saved or {}),
             self.render_confirm_dialog(),
+            excerpt(
+                "review_code",
+                "### Review: copy the submitted fields\n\n"
+                "The two forms use the same field names. Their parent refs tell them apart.",
+                self.read_fields, self.review,
+            ),
+            excerpt(
+                "save_code",
+                "### Save: refresh the original form\n\n"
+                "Changing a default alone does not replace a widget’s current value. "
+                "`reset_widget()` makes each field read its new default on the next render.",
+                self.save, self.render_editor,
+            ),
+            excerpt(
+                "close_code",
+                "### Cancel: discard the draft\n\n"
+                "Cancel calls `close_dialog()` without saving. The × button calls `dismiss_dialog()` directly.",
+                self.close_dialog, self.dismiss_dialog,
+            ),
             source_view(__file__),
         )
 

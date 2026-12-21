@@ -276,13 +276,27 @@ def check_forms_dialogs():
     app.text_area[0].set_value("Notes")
     app.button[0].click().run()
     assert app.text_input[1].value == "Draft"
+    app.text_input[1].set_value("Discard me")
     app.button[2].click().run()  # cancel
     assert len(app.text_input) == 1 and json.loads(app.json[0].value) == {}
     app.button[0].click().run()
+    assert app.text_input[1].value == "Draft"
+    app.text_input[1].set_value("   ")
+    app.button[1].click().run()
+    assert any(c.value == "Title is required." for c in app.caption)
     app.text_input[1].set_value("Edited")
+    app.text_area[1].set_value("New notes")
     app.button[1].click().run()  # save
     assert not app.exception and len(app.text_input) == 1
-    assert json.loads(app.json[0].value) == {"title": "Edited", "notes": "Notes"}
+    saved = {"title": "Edited", "notes": "New notes"}
+    assert json.loads(app.json[0].value) == saved
+    assert (app.text_input[0].value, app.text_area[0].value) == ("Edited", "New notes")
+    app.button[0].click().run()
+    assert (app.text_input[1].value, app.text_area[1].value) == ("Edited", "New notes")
+    app.text_area[1].set_value("Discard this too")
+    app.button[2].click().run()
+    assert app.text_area[0].value == "New notes" and json.loads(app.json[0].value) == saved
+    assert any("reset_widget()" in block.value for block in app.code[:-1])
 
 
 def check_literal_widget_keys():
