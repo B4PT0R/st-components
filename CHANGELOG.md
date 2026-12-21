@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and this project uses SemVer.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-21
+
 ### Fixed
 
 - Continue effect cleanup and updates after a lifecycle callback fails, then propagate the first error.
