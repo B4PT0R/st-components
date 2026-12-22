@@ -66,3 +66,22 @@ def test_widget_callback_modes(mode):
     assert kwargs["key"] == "app.pages.raw"
     assert kwargs["on_change"] == mode
     assert kwargs["persist_state"] == "session"
+
+
+@pytest.mark.parametrize("name", [
+    "button", "download_button", "link_button", "form_submit_button",
+    "menu_button", "pills", "segmented_control", "popover",
+])
+def test_button_size_is_opt_in(name):
+    widget = getattr(elements, name)
+    assert "size" not in widget(key="default").props
+    assert widget(key="small", size="small").props.size == "small"
+
+
+def test_date_filters_preserve_false_and_empty_values():
+    ctx.replace("key", [fake_ctx("app")])
+    render(elements.date_input(key="date", quick_select_options=False, disabled_dates=[]))
+    options = _mock_st.date_input.call_args.kwargs
+    assert options["quick_select_options"] is False
+    assert options["disabled_dates"] == []
+    assert "enabled_dates" not in options

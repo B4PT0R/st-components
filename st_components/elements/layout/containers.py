@@ -3,9 +3,10 @@ from typing import Any, Literal, Sequence
 import streamlit as st
 
 from ...core import KEY, Element, Ref, render, set_context
-from ..factory import render_handle
+from ..factory import optional_props, render_handle
 from ..prop_types import (
     BindOption,
+    ButtonSize,
     ChangeHandler,
     Gap,
     Height,
@@ -295,6 +296,7 @@ class popover(Element):
         width: Width = "content",
         on_change: ChangeHandler = "ignore",
         wrap: bool | None = None,
+        size: ButtonSize | None = None,
     ):
         Element.__init__(
             self,
@@ -309,6 +311,7 @@ class popover(Element):
             width=width,
             on_change=on_change,
             wrap=wrap,
+            **optional_props(size=size),
         )
 
     def render(self):

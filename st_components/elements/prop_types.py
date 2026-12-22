@@ -2,6 +2,7 @@ from typing import Any, Callable, Iterable, Literal
 
 WidgetCallback = Callable[..., Any]
 LabelVisibility = Literal["visible", "hidden", "collapsed"]
+ButtonSize = Literal["small", "medium", "large"]
 ButtonType = Literal["primary", "secondary", "tertiary"]
 Width = Literal["content", "stretch"] | int
 WidthWithoutContent = Literal["stretch"] | int

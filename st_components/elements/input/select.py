@@ -5,9 +5,10 @@ from modict import MISSING
 
 from ...core import Element, Ref
 from ...core.access import widget_key
-from ..factory import widget_callback, widget_child, widget_props
+from ..factory import optional_props, widget_callback, widget_child, widget_props
 from ..prop_types import (
     BindOption,
+    ButtonSize,
     ChangeHandler,
     FeedbackOptions,
     LabelVisibility,
@@ -326,6 +327,7 @@ class pills(Element):
         width: Width | None = "content",
         bind: BindOption | None = None,
         wrap: bool | None = None,
+        size: ButtonSize | None = None,
         persist_state: PersistState | None = None,
     ):
         Element.__init__(
@@ -345,6 +347,7 @@ class pills(Element):
             width=width,
             bind=bind,
             wrap=wrap,
+            **optional_props(size=size),
             persist_state=persist_state,
         )
 
@@ -380,6 +383,7 @@ class segmented_control(Element):
         width: Width | None = "content",
         bind: BindOption | None = None,
         wrap: bool | None = None,
+        size: ButtonSize | None = None,
         persist_state: PersistState | None = None,
     ):
         Element.__init__(
@@ -399,6 +403,7 @@ class segmented_control(Element):
             width=width,
             bind=bind,
             wrap=wrap,
+            **optional_props(size=size),
             persist_state=persist_state,
         )
 

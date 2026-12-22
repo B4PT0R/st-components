@@ -1,3 +1,4 @@
+from collections.abc import Iterable, Mapping
 from datetime import date, time, timedelta
 from typing import Any, Literal
 
@@ -5,7 +6,7 @@ import streamlit as st
 
 from ...core import Element, Ref
 from ...core.access import widget_key
-from ..factory import widget_callback, widget_child, widget_props
+from ..factory import optional_props, widget_callback, widget_child, widget_props
 from ..prop_types import (
     BindOption,
     ChangeHandler,
@@ -14,6 +15,11 @@ from ..prop_types import (
     Width,
     WidthWithoutContent,
 )
+
+
+DateValue = date | str
+DateFilter = DateValue | Iterable[DateValue]
+DatePreset = DateValue | tuple[DateValue, DateValue]
 
 
 class date_input(Element):
@@ -32,6 +38,9 @@ class date_input(Element):
         key: str,
         ref: Ref | None = None,
         format: str = "YYYY/MM/DD",
+        quick_select_options: Mapping[str, DatePreset] | Literal[False] | None = None,
+        disabled_dates: DateFilter | None = None,
+        enabled_dates: DateFilter | None = None,
         disabled: bool = False,
         label_visibility: LabelVisibility = "visible",
         width: WidthWithoutContent | None = "stretch",
@@ -50,6 +59,11 @@ class date_input(Element):
             help=help,
             on_change=on_change,
             format=format,
+            **optional_props(
+                quick_select_options=quick_select_options,
+                disabled_dates=disabled_dates,
+                enabled_dates=enabled_dates,
+            ),
             disabled=disabled,
             label_visibility=label_visibility,
             width=width,

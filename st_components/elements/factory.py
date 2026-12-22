@@ -78,6 +78,11 @@ def widget_child(prop_name, default=None):
     return props.children[0] if props.children else props.get(prop_name, default)
 
 
+def optional_props(**props):
+    """Omit unset options introduced after the minimum supported Streamlit version."""
+    return {key: value for key, value in props.items() if value is not None}
+
+
 def widget_props(*excluded):
     """Build the kwargs dict for the ``st.*`` call, excluding framework props."""
     return _props().exclude(*Element._FRAMEWORK_PROPS, *excluded)

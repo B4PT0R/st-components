@@ -4,8 +4,8 @@ import streamlit as st
 
 from ...core import Element, Ref
 from ...core.access import widget_key
-from ..factory import widget_callback, widget_child, widget_props
-from ..prop_types import ButtonType, IconPosition, WidgetCallback, Width
+from ..factory import optional_props, widget_callback, widget_child, widget_props
+from ..prop_types import ButtonSize, ButtonType, IconPosition, WidgetCallback, Width
 
 
 class button(Element):
@@ -28,6 +28,7 @@ class button(Element):
         width: Width | None = "content",
         shortcut: str | None = None,
         wrap: bool | None = None,
+        size: ButtonSize | None = None,
     ):
         Element.__init__(
             self,
@@ -44,6 +45,7 @@ class button(Element):
             width=width,
             shortcut=shortcut,
             wrap=wrap,
+            **optional_props(size=size),
         )
 
     def render(self):
@@ -78,6 +80,7 @@ class download_button(Element):
         width: Width | None = "content",
         shortcut: str | None = None,
         wrap: bool | None = None,
+        size: ButtonSize | None = None,
     ):
         Element.__init__(
             self,
@@ -97,6 +100,7 @@ class download_button(Element):
             width=width,
             shortcut=shortcut,
             wrap=wrap,
+            **optional_props(size=size),
         )
 
     def render(self):
@@ -129,6 +133,7 @@ class link_button(Element):
         width: Width | None = "content",
         shortcut: str | None = None,
         wrap: bool | None = None,
+        size: ButtonSize | None = None,
     ):
         Element.__init__(
             self,
@@ -146,6 +151,7 @@ class link_button(Element):
             width=width,
             shortcut=shortcut,
             wrap=wrap,
+            **optional_props(size=size),
         )
 
     def render(self):
@@ -177,6 +183,7 @@ class form_submit_button(Element):
         width: Width | None = "content",
         shortcut: str | None = None,
         wrap: bool | None = None,
+        size: ButtonSize | None = None,
     ):
         Element.__init__(
             self,
@@ -193,6 +200,7 @@ class form_submit_button(Element):
             width=width,
             shortcut=shortcut,
             wrap=wrap,
+            **optional_props(size=size),
         )
 
     def render(self):
@@ -223,6 +231,7 @@ class menu_button(Element):
         width: Width | None = "content",
         format_func: Any = str,
         wrap: bool | None = None,
+        size: ButtonSize | None = None,
     ):
         Element.__init__(
             self,
@@ -238,6 +247,7 @@ class menu_button(Element):
             width=width,
             format_func=format_func,
             wrap=wrap,
+            **optional_props(size=size),
         )
 
     def render(self):
