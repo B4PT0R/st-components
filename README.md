@@ -72,6 +72,28 @@ Requires Python 3.11+ and Streamlit 1.68 or later in the 1.x series. Button size
 pip install st-components
 ```
 
+### Optional Codex skill
+
+The [st-components skill](skills/st-components/SKILL.md) reads this checkout's API reference, examples and tests. Link it once from the repository root to follow development changes, including local edits. The skill is separate from the Python installation. Use an unused destination and substitute your Codex home if customized.
+
+Windows PowerShell
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME/.codex/skills" | Out-Null
+New-Item -ItemType Junction -Path "$HOME/.codex/skills/st-components" -Target (Resolve-Path skills/st-components).Path
+```
+
+macOS and Linux
+
+```sh
+mkdir -p "${CODEX_HOME:-$HOME/.codex}/skills"
+ln -s "$PWD/skills/st-components" "${CODEX_HOME:-$HOME/.codex}/skills/st-components"
+```
+
+In a new session, invoke `$st-components` explicitly or let Codex select it for relevant tasks. Use `developing-with-streamlit` alongside it for version-specific native guidance.
+
+### Runtime dependencies
+
 Streamlit runs the app. [modict](https://github.com/B4PT0R/modict) 0.5.1+ (below 0.6) provides JSONPath navigation, typed fields, defaults and attribute access for models such as `State` and `Props`.
 
 

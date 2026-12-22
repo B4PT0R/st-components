@@ -1,0 +1,4 @@
+interface:
+  display_name: "st-components"
+  short_description: "Develop and debug st-components apps and the framework"
+  default_prompt: "Use $st-components to review this app against the local framework version and test the requested change."

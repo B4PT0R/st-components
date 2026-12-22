@@ -629,6 +629,8 @@ if state.error is not None:
 
 Multipage navigation inside the component tree.
 
+Use the same `Page` instance in `Router` and `page_link` for inline and file-backed destinations. The link inherits the registered title and icon unless overridden. A second instance with the same key is unregistered and raises `PageError`. Native link targets such as external URLs still work.
+
 ```python
 App(
     Router(position="top")(
