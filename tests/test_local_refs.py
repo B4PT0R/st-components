@@ -307,6 +307,12 @@ def test_ref_requires_one_named_path(expr):
         page.get_ref(expr)
 
 
+def test_quoted_star_is_a_literal_key():
+    page = container(key="page")(container(key="*"))
+    App(page).render()
+    assert page.get_ref("['*']").state is page["*"].state is not None
+
+
 def test_fragment_cleanup_only_owns_structural_descendants():
     from st_components.core.store import fragment_render_cycle, mark_subtree_keep_alive
 

@@ -1,4 +1,6 @@
 """Translate between modict paths and Streamlit's string identities."""
+import re
+
 from modict import Path
 
 from .errors import StcValueError
@@ -22,6 +24,11 @@ def resolve_key(expr, *, relative_to=None):
         path = Path(expr)
     except Exception as exc:
         raise StcValueError(f"Expected a single component path, got {expr!r}.") from exc
+    # modict normalizes both .* and ['*'] to the same literal key.
+    if isinstance(expr, str) and "*" in path:
+        unquoted = re.sub(r"""(?:'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")""", "", expr)
+        if "*" in unquoted:
+            raise StcValueError("A ref requires a single path. Quote a literal '*' key.")
     for key in path:
         validate_key(key)
     if isinstance(expr, str) and not expr.lstrip().startswith("$"):
