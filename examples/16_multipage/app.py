@@ -38,7 +38,7 @@ class OverviewPage(Component):
         return container(key="page")(
             title(key="title")("st-components multipage example"),
             caption(key="caption")(
-                "This page is declared inline in the entrypoint with Page(...)(OverviewPage(key=\"root\"))."
+                "The entrypoint passes the Report page to Overview. The link below uses that same Page instance."
             ),
             info(key="info")(
                 "Use the top navigation to switch between this inline page and the file-backed report page. "
@@ -63,7 +63,7 @@ class OverviewPage(Component):
             ),
             page_link(
                 key="report_link",
-                page="views/report_page.py",
+                page=self.props.report,
                 label="Open the file-backed report page",
                 icon=":material/open_in_new:",
             ),
@@ -90,13 +90,14 @@ class OverviewPage(Component):
                 "The router accepts a component for Overview and a file path for Report. "
                 "Register the shared workspace before rendering either page.",
                 """
+                report = Page(key="report", nav_title="Report")("views/report_page.py")
                 app = App(
                     AppModeContext.Provider(key="app_mode_scope", data=AppModeData(mode="multipage-demo"))(
                         Router(position="top", chrome=AppChrome)(
                             Page(key="overview", nav_title="Overview", default=True)(
-                                OverviewPage(key="root")
+                                OverviewPage(key="root", report=report)
                             ),
-                            Page(key="report", nav_title="Report")("views/report_page.py"),
+                            report,
                         )
                     ),
                 )
@@ -107,15 +108,16 @@ class OverviewPage(Component):
             project_source(Path(__file__).parent, "app.py", "shared.py", "views/report_page.py"),
         )
 
+report = Page(key="report", nav_title="Report", nav_icon=":material/description:")(
+    "views/report_page.py"
+)
 app = App(
     AppModeContext.Provider(key="app_mode_scope", data=AppModeData(mode="multipage-demo"))(
         Router(position="top", chrome=AppChrome)(
             Page(key="overview", nav_title="Overview", nav_icon=":material/home:", default=True)(
-                OverviewPage(key="root")
+                OverviewPage(key="root", report=report)
             ),
-            Page(key="report", nav_title="Report", nav_icon=":material/description:")(
-                "views/report_page.py"
-            ),
+            report,
         )
     ),
     page_title="st-components multipage example",

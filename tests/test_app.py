@@ -1,6 +1,7 @@
 """
 Tests for App lifecycle, Router, multipage routing, and shared state.
 """
+import pytest
 import toml
 
 import st_components
@@ -1174,6 +1175,42 @@ def _make_fake_navigation(active_index):
 
     _mock_st.Page.side_effect = lambda source, **kwargs: FakeStreamlitPage(source, **kwargs)
     _mock_st.navigation.side_effect = lambda pages, **kwargs: pages[active_index]
+
+
+@pytest.mark.parametrize("source", ["views/report.py", lambda: None])
+def test_page_link_reuses_registered_target(source):
+    from st_components.elements import page_link
+
+    _make_fake_navigation(0)
+    report = Page(key="report", nav_title="Report", url_path="report")(source)
+    home = Page(key="home", default=True)(
+        page_link(key="link", page=report, label="Open", query_params={"id": "42"})
+    )
+    App(Router()(home, report)).render()
+
+    pages = _mock_st.navigation.call_args.args[0]
+    assert _mock_st.page_link.call_args.args[0] is pages[1]
+    assert _mock_st.page_link.call_args.kwargs["label"] == "Open"
+    assert _mock_st.page_link.call_args.kwargs["query_params"] == {"id": "42"}
+
+
+def test_page_link_rejects_unregistered_instance_with_same_key():
+    from st_components import PageError
+    from st_components.elements import page_link
+
+    _make_fake_navigation(0)
+    report = Page(key="report")("report.py")
+    other = Page(key="report")("report.py")
+    home = Page(key="home", default=True)(page_link(key="link", page=other))
+    with pytest.raises(PageError, match="same Page instance"):
+        App(Router()(home, report)).render()
+
+
+def test_page_link_passes_native_targets_through():
+    from st_components.elements import page_link
+
+    App(page_link(key="docs", page="https://example.org", label="Docs")).render()
+    assert _mock_st.page_link.call_args.args == ("https://example.org",)
 
 
 def test_router_chrome_rejects_instance():

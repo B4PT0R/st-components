@@ -2,12 +2,14 @@ from typing import Any, Literal
 
 import streamlit as st
 
-from ...core import Element, Ref
+from ...core import Element, Page, Ref, get_app
 from ..factory import widget_child
 from ..prop_types import IconPosition, Width
 
 
 class page_link(Element):
+    """Link to a Page registered with the Router or any native st.page_link target."""
+
     def __init__(
         self,
         page: Any = None,
@@ -39,7 +41,10 @@ class page_link(Element):
         )
 
     def render(self):
-        st.page_link(widget_child("page"), **self._st_props("page"))
+        target = widget_child("page")
+        if isinstance(target, Page):
+            target = get_app()._resolve_page_link(target)
+        st.page_link(target, **self._st_props("page"))
 
 
 class logo(Element):

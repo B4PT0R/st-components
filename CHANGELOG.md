@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project uses SemVer.
 
+## [Unreleased]
+
+- Accept a registered `Page` directly in `page_link` for both inline and file-backed pages.
+- Expose Streamlit 1.69 button sizes, date presets and date filters. Apps using the defaults remain compatible with Streamlit 1.68.
+- Reject wildcard refs while preserving quoted literal keys such as `['*']`.
+
 ## [0.7.1] - 2026-12-21
 
 - Fix example 18: Save updates the original form, Cancel preserves it, and the dialog validates the title. Show live source excerpts for each step.

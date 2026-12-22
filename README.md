@@ -66,7 +66,7 @@ Save this as `app.py` and run `streamlit run app.py`. Click **Tea** twice. Only 
 
 ## Installation
 
-Requires Python 3.11+ and Streamlit 1.68 or later in the 1.x series.
+Requires Python 3.11+ and Streamlit 1.68 or later in the 1.x series. Button sizes and the `date_input` options `quick_select_options`, `enabled_dates` and `disabled_dates` require Streamlit 1.69+.
 
 ```bash
 pip install st-components
@@ -605,16 +605,25 @@ Switch(key="view", value=active_tab)(
 Multipage navigation built on `st.navigation`, with pages inside the component path system.
 
 ```python
+from st_components import App
 from st_components.builtins import Router, Page
+from st_components.elements import page_link, title
 
-Router(key="router", position="sidebar")(
-    Page(key="home", nav_title="Home", default=True)(HomePage),
-    Page(key="settings", nav_title="Settings")(SettingsPage),
-    Page(key="report", nav_title="Report", section="Analytics")(ReportPage),
+settings = Page(key="settings", nav_title="Settings", url_path="settings")(
+    title(key="heading")("Settings")
 )
+home = Page(key="home", nav_title="Home", default=True)(
+    page_link(key="open_settings", page=settings, label="Open settings")
+)
+App(Router(position="top")(home, settings)).render()
 ```
 
-Pages can be component classes, instances, callables, or file paths.
+Pass the same `Page` instance to `Router` and `page_link`. The link reuses the registered
+Streamlit page, including its URL, title and icon. A link can override the label or icon.
+Native targets such as file paths and external URLs still work.
+
+Pages accept component instances, factories or file paths. Instantiate component classes
+before passing them to a page, for example `Page(key="home")(HomePage(key="root"))`.
 
 #### Shared chrome with `chrome=`
 

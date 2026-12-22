@@ -1,5 +1,7 @@
 from importlib import import_module
 
+from packaging.version import Version
+
 import st_components
 from st_components import elements
 from st_components.examples.runner import (
@@ -35,8 +37,7 @@ def test_examples_runner_builds_streamlit_command():
 
 def test_package_exposes_version():
     assert isinstance(st_components.__version__, str)
-    parts = st_components.__version__.split(".")
-    assert len(parts) == 3 and all(p.isdigit() for p in parts)
+    assert len(Version(st_components.__version__).release) == 3
 
 
 def test_examples_join_resolves_packaged_assets():

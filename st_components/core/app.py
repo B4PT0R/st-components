@@ -23,7 +23,7 @@ import streamlit as st
 
 from . import _session as ss
 from .base import Component, Element, render
-from .errors import AppError, RouterError, StcTypeError
+from .errors import AppError, PageError, RouterError, StcTypeError
 from .provider import ContextProvider
 from .context import set_context
 from .models import AppConfig, Config, Props, Theme, ThemeSection
@@ -145,6 +145,7 @@ class App(Component):
         self._active_router = None
         self._active_page = None
         self._active_router_wrappers = []
+        self._navigation_targets = {}
 
         ss.put(ss.CURRENT_APP, self)
 
@@ -654,20 +655,27 @@ class App(Component):
             def streamlit_source():
                 return self._run_inline_page_source(source, router=router, page=page, wrappers=wrappers)
 
-        streamlit_page = st.Page(streamlit_source, **page_kwargs)
-        return streamlit_page, page
+        return st.Page(streamlit_source, **page_kwargs)
+
+    def _resolve_page_link(self, page):
+        target = self._navigation_targets.get(page)
+        if target is None:
+            raise PageError(
+                f"page_link target {page.key!r} is not registered. "
+                "Pass the same Page instance to Router and page_link."
+            )
+        return target
 
     def _build_navigation_pages(self, router, *, wrappers=None):
         """Build the pages dict/list for ``st.navigation``, grouping by section."""
         sections = {}
         pages = []
-        page_map = {}
 
         for page in router.pages:
-            streamlit_page, original_page = self._build_streamlit_page(router, page, wrappers=wrappers)
-            page_map[id(streamlit_page)] = original_page
+            streamlit_page = self._build_streamlit_page(router, page, wrappers=wrappers)
+            self._navigation_targets[page] = streamlit_page
 
-            section = original_page.section
+            section = page.section
             if section is None:
                 pages.append(streamlit_page)
             else:
@@ -676,8 +684,8 @@ class App(Component):
         if sections:
             if pages:
                 sections = {"": pages, **sections}
-            return sections, page_map
-        return pages, page_map
+            return sections
+        return pages
 
     @staticmethod
     def _unwrap_router(root):
@@ -780,19 +788,23 @@ class App(Component):
                 "Move sibling components inside Page sources or wrap them in a ContextProvider above Router."
             )
         wrappers, router = self._unwrap_router(root)
+        # Fragment reruns can render links after current.run() returns.
+        self._navigation_targets.clear()
         try:
             if router is None:
                 self._apply_page_config()
                 self._apply_styles()
                 return self._render_root_sequence(root) if multiple else self._render_root(root)
 
-            navigation_pages, page_map = self._build_navigation_pages(router, wrappers=wrappers)
+            navigation_pages = self._build_navigation_pages(router, wrappers=wrappers)
             current = st.navigation(
                 navigation_pages,
                 position=router.props.position,
                 expanded=router.props.expanded,
             )
-            current_page = page_map.get(id(current))
+            current_page = next(
+                (page for page, target in self._navigation_targets.items() if target is current), None
+            )
 
             self._apply_page_config(current_page)
             self._apply_styles()
