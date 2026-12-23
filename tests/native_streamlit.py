@@ -328,7 +328,33 @@ def check_review_queue():
         assert [field.value for field in app.text_input] == ["Reviewed", ""]
 
 
+def check_sidebar_visibility():
+    app = AppTest.from_string("""
+from st_components import App, Component
+from st_components.elements import sidebar, button, markdown
+
+class Menu(Component):
+    def render(self):
+        return (
+            button(key="show", on_click=lambda: self.panel.handle.show())("Show"),
+            button(key="hide", on_click=lambda: self.panel.handle.hide())("Hide"),
+            sidebar(key="panel", visible=False)(markdown(key="body")("Menu")),
+        )
+
+App(Menu(key="menu")).render()
+""").run()
+    assert not app.sidebar.markdown
+    app.button[0].click().run()
+    assert app.sidebar.markdown[0].value == "Menu"
+    app.run()
+    assert app.sidebar.markdown[0].value == "Menu"
+    app.button[1].click().run()
+    assert not app.exception
+    assert not app.sidebar.markdown
+
+
 if __name__ == "__main__":
+    check_sidebar_visibility()
     check_literal_widget_keys()
     check_review_queue()
     check_forms_dialogs()

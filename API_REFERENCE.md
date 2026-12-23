@@ -349,7 +349,26 @@ self.get_ref(Path("$.archive['report.pdf']"))  # from the App
 | `ref.reset()` | Clear all overrides — revert to parent-passed values |
 | `ref.reset_widget()` | Reset an Element's widget value in session_state |
 | `ref.parent` | Ref to the parent node |
-| `ref.handle` | Runtime handle, e.g. a container or `DialogHandle` |
+| `ref.handle` | Runtime handle, e.g. a container, `SidebarHandle` or `DialogHandle` |
+
+**Sidebar visibility** — `sidebar(visible=True)` reads `visible` only on mount.
+The handle remembers visibility until unmount, even if the prop changes.
+
+```python
+class Menu(Component):
+    def render(self):
+        return (
+            button(key="show", on_click=lambda: self.panel.handle.show())("Show menu"),
+            button(key="hide", on_click=lambda: self.panel.handle.hide())("Hide menu"),
+            sidebar(key="panel", visible=False)(markdown(key="body")("Menu")),
+        )
+```
+
+Read `ref.handle.visible` for the current state. Changes take effect when the
+sidebar next renders. A hidden sidebar skips its children and uses CSS to hide
+Streamlit's single sidebar and its expand button globally. Use one sidebar
+owner per page. `show()` restores Streamlit's normal collapse behavior.
+Native sidebar methods and context manager usage remain available on the handle.
 
 **Explicit `Ref()` + `ref=` prop** — use when the accessor is not an ancestor (e.g. sibling to sibling):
 

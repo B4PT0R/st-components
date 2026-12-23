@@ -7,12 +7,55 @@ from ..factory import render_handle
 from ..prop_types import Gap, Height, WidthWithoutContent
 
 
+class SidebarHandle:
+    """Keep visibility across renders and delegate container operations to Streamlit."""
+
+    def __init__(self, visible: bool):
+        self._visible = visible
+
+    @property
+    def visible(self) -> bool:
+        return self._visible
+
+    def show(self) -> None:
+        self._visible = True
+
+    def hide(self) -> None:
+        self._visible = False
+
+    def __getattr__(self, name):
+        if name.startswith("__"):
+            raise AttributeError(name)
+        return getattr(st.sidebar, name)
+
+    def __enter__(self):
+        return st.sidebar.__enter__()
+
+    def __exit__(self, *args):
+        return st.sidebar.__exit__(*args)
+
+
 class sidebar(Element):
-    def __init__(self, *, key: str | None = None, ref: Ref | None = None):
-        Element.__init__(self, key=key, ref=ref)
+    """Initialize visibility once per mount. Use the handle for subsequent changes."""
+
+    def __init__(
+        self, *, key: str | None = None, ref: Ref | None = None, visible: bool = True
+    ):
+        Element.__init__(self, key=key, ref=ref, visible=visible)
 
     def render(self):
-        self.state.handle = st.sidebar
+        if self.state.handle is None:
+            self.state.handle = SidebarHandle(self.props.visible)
+        if not self.state.handle.visible:
+            # Streamlit can retain an empty sidebar after its last child disappears.
+            st.html("""
+                <style>
+                [data-testid="stSidebar"], [data-testid="stExpandSidebarButton"] {
+                    display: none;
+                }
+                </style>
+            """)
+            return
         with render_handle(st.sidebar, self._fiber_key):
             for child in self.children:
                 render(child)

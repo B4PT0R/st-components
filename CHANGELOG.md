@@ -6,6 +6,7 @@ The format is based on Keep a Changelog, and this project uses SemVer.
 
 ## [Unreleased]
 
+- Initialize sidebar visibility with `visible` and change it across reruns with `ref.handle.show()` and `ref.handle.hide()`.
 - Accept a registered `Page` directly in `page_link` for both inline and file-backed pages.
 - Expose Streamlit 1.69 button sizes, date presets and date filters. Apps using the defaults remain compatible with Streamlit 1.68.
 - Reject wildcard refs while preserving quoted literal keys such as `['*']`.

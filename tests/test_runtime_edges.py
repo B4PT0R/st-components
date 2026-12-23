@@ -9,9 +9,43 @@ from st_components.core.access import widget_key
 from st_components.core.errors import RefError
 from st_components.core.query_params import query_params
 from st_components.core.rerun import check_rerun, rerun, wait
-from st_components.elements import data_editor, radio, selectbox, text_input
+from st_components.elements import data_editor, radio, selectbox, sidebar, text_input
 
 from tests._mock import _mock_st, _session_data
+
+
+def test_sidebar_visibility_is_initialized_once_per_mount(monkeypatch):
+    css = Mock()
+    monkeypatch.setattr(_mock_st, "html", css)
+    rendered = []
+
+    class Content(Component):
+        def render(self):
+            rendered.append(True)
+
+    def mount(visible):
+        panel = sidebar(key="panel", visible=visible)(Content(key="child"))
+        App(panel).render()
+        return panel.ref.handle
+
+    handle = mount(False)
+    assert not handle.visible
+    assert not mount(True).visible
+    assert not rendered
+    assert "stExpandSidebarButton" in css.call_args.args[0]
+    css.reset_mock()
+    handle.show()
+    assert mount(False).visible
+    assert rendered == [True]
+    css.assert_not_called()
+    assert handle.write is _mock_st.sidebar.write
+    with handle:
+        pass
+    handle.hide()
+    assert not mount(True).visible
+    assert rendered == [True]
+    App(Content(key="other")).render()
+    assert mount(True).visible
 
 
 def test_navigated_ref_follows_live_node_kind():

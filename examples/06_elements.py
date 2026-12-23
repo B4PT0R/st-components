@@ -383,8 +383,15 @@ class ProgressDemo(Component):
 class SidebarDemo(Component):
     def render(self):
         return (
-            markdown(key="hint")("This primitive renders in Streamlit's sidebar, not inside the body panel."),
-            sidebar(key="widget")(markdown(key="body")("Sidebar content")),
+            markdown(key="hint")("The sidebar starts hidden. Its handle remembers your choice across reruns."),
+            code(key="snippet", language="python")(
+                'sidebar(key="widget", visible=False)(...)\n'
+                'button(on_click=lambda: self.widget.handle.show())("Show sidebar")\n'
+                'button(on_click=lambda: self.widget.handle.hide())("Hide sidebar")'
+            ),
+            button(key="show", on_click=lambda: self.widget.handle.show())("Show sidebar"),
+            button(key="hide", on_click=lambda: self.widget.handle.hide())("Hide sidebar"),
+            sidebar(key="widget", visible=False)(markdown(key="body")("Sidebar content")),
         )
 
 

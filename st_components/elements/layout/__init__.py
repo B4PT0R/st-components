@@ -11,7 +11,7 @@ from ..prop_types import (
 )
 from .containers import column, columns, container, expander, form, popover, tab, tabs
 from .fragment import fragment
-from .misc import bottom, empty, grid, sidebar
+from .misc import SidebarHandle, bottom, empty, grid, sidebar
 from .overlays import DialogHandle, chat_message, dialog, status
 
 __all__ = [
@@ -19,6 +19,7 @@ __all__ = [
     "grid",
     "ButtonType",
     "DialogHandle",
+    "SidebarHandle",
     "DialogWidth",
     "DismissBehavior",
     "Gap",
